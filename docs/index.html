@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0f1420">
+<title>戰棋攻略・實驗室版</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="戰棋攻略">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="loading" class="loading">載入中…</div>
+
+<div id="gate" class="gate" hidden>
+  <form id="gate-form" class="gate-card" autocomplete="off">
+    <img src="icon-192.png" alt="" class="gate-logo">
+    <h1>戰棋攻略</h1>
+    <p class="muted">實驗室內部使用，請輸入密碼</p>
+    <!-- type="text" on purpose: phone password fields block Chinese keyboards -->
+    <input id="pw" type="text" placeholder="密碼" autocapitalize="off" autocorrect="off" spellcheck="false" required>
+    <label class="remember"><input type="checkbox" id="remember" checked> 記住這台裝置</label>
+    <button type="submit" id="gate-btn" class="primary">進入</button>
+    <p id="gate-msg" class="gate-msg" role="alert"></p>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <header class="top">
+    <div class="top-row">
+      <h1>戰棋攻略</h1>
+      <nav class="tabs tabs-top" aria-label="分頁"></nav>
+      <button id="logout" class="ghost small" type="button">登出</button>
+    </div>
+    <p id="meta" class="meta"></p>
+  </header>
+  <main id="view"></main>
+  <footer class="foot">
+    資料來源：OP.GG（陣容、出裝統計；海克斯名稱與說明），每天台灣時間早上 7 點自動更新。<br>
+    本站僅供實驗室內部使用，不是 Riot Games 官方網站。
+  </footer>
+  <nav class="tabs tabs-bottom" aria-label="分頁"></nav>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

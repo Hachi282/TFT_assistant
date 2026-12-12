@@ -1,0 +1,313 @@
+"""Fetch today's TFT data from OP.GG and write build/site_data.json.
+
+Run:  python scripts/build_data.py
+If the data looks broken (too few comps or champions) the script stops with an
+error and writes nothing, so the website keeps showing the last good data.
+"""
+import datetime
+import html
+import json
+import pathlib
+import re
+import sys
+import urllib.request
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from opgg import Opgg, OpggError  # noqa: E402
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+OUT = ROOT / "build" / "site_data.json"
+CDRAGON = "https://raw.communitydragon.org/latest/cdragon/tft/zh_tw.json"
+
+# TFT uses a few champion keys that differ from League of Legends keys.
+LOL_KEY_ALIAS = {"Wukong": "MonkeyKing", "RenataGlasc": "Renata"}
+ITEM_CATEGORIES_FOR_LOOKUP = ("core", "emblem", "artifact")
+
+
+def log(*a):
+    print(*a, flush=True)
+
+
+def clean_text(s):
+    if not s:
+        return ""
+    s = re.sub(r"<br\s*/?>", "\n", s)
+    s = re.sub(r"<[^>]+>", "", s)
+    s = html.unescape(s)
+    s = re.sub(r"\n{3,}", "\n\n", s)
+    return s.strip()
+
+
+def strip_set(api):
+    """DA_Jhin19 -> Jhin, DA_19_Ahri -> Ahri, DA_Akali_TrueDamage19 -> Akali_TrueDamage."""
+    s = re.sub(r"^(DA_|TFT\d*_)", "", api)
+    s = re.sub(r"^\d+_", "", s)
+    return re.sub(r"\d+", "", s)
+
+
+def spaced(word):
+    # TrueDamage -> True Damage, but RnB stays RnB
+    return re.sub(r"(?<=[a-z]{2})(?=[A-Z][a-z])", " ", word).replace("RnB", "R&B")
+
+
+# ---------------------------------------------------------------------------
+# names
+# ---------------------------------------------------------------------------
+class Names:
+    def __init__(self, lol_rows, items_zh, cdragon):
+        self.lol = {k: n for _, k, n in lol_rows}
+        self.items = {i["apiName"]: i for i in items_zh}
+        self.cd_champ, self.cd_trait, self.cd_item = {}, {}, {}
+        if cdragon:
+            for s in cdragon.get("setData", []):
+                for c in s.get("champions", []):
+                    if c.get("name"):
+                        self.cd_champ.setdefault(strip_set(c["apiName"]), c["name"])
+                for t in s.get("traits", []):
+                    if t.get("name"):
+                        self.cd_trait.setdefault(strip_set(t["apiName"]), t["name"])
+            for i in cdragon.get("items", []):
+                if i.get("name"):
+                    self.cd_item[i["apiName"]] = i["name"]
+        # trait names from emblem / quest items: "古典樂徽章" -> 古典樂
+        self.trait_zh = {}
+        for api, it in self.items.items():
+            name = it.get("name") or ""
+            m = re.match(r"^(?:DA_|TFT\d*_)([A-Za-z]+)\d*_(Emblem|PrismaticQuestItem)$", api)
+            if m:
+                label = re.sub(r"(徽章|稜鏡任務)$", "", name).strip()
+                if label:
+                    # keys differ in case between items and traits (IllBeats / Illbeats)
+                    self.trait_zh.setdefault(m.group(1).lower(), label)
+
+    def trait(self, api):
+        key = strip_set(api)
+        m = re.match(r"^([A-Za-z]+)_(\w*?)(Unique)?Trait$", key)
+        if m:  # one champion's own trait, e.g. Garen_UniqueTrait, Seraphine_IndieTrait
+            extra = f" {m.group(2)}" if m.group(2) else ""
+            return f"{self.champion(m.group(1))}{extra}（專屬）"
+        return self.trait_zh.get(key.lower()) or self.cd_trait.get(key) or spaced(key)
+
+    def champion(self, api):
+        key = strip_set(api)
+        main, _, variant = key.partition("_")
+        name = self.lol.get(LOL_KEY_ALIAS.get(main, main)) or self.cd_champ.get(main)
+        if not name:
+            # e.g. AkaliKDA -> Akali + KDA
+            for lol_key in sorted(self.lol, key=len, reverse=True):
+                if len(lol_key) >= 4 and main.startswith(lol_key) and main != lol_key:
+                    name, variant = self.lol[lol_key], main[len(lol_key):]
+                    break
+        if not name:
+            return spaced(main)
+        if variant:
+            name += f"（{self.trait_zh.get(variant.lower()) or spaced(variant)}）"
+        return name
+
+    def item(self, api):
+        it = self.items.get(api)
+        if it and it.get("name"):
+            return it["name"]
+        return self.cd_item.get(api) or spaced(strip_set(api))
+
+
+# ---------------------------------------------------------------------------
+def fetch_cdragon():
+    try:
+        req = urllib.request.Request(CDRAGON, headers={"User-Agent": "lab-tft-guide/1.0"})
+        with urllib.request.urlopen(req, timeout=180) as r:
+            return json.loads(r.read().decode("utf-8"))
+    except Exception as exc:  # optional source, names fall back to English
+        log("CommunityDragon not available:", exc)
+        return None
+
+
+def pct(x):
+    return None if x is None else round(x, 4)
+
+
+def build_board(units, final):
+    out = []
+    for u in units:
+        cid = u.get("key") if final else u.get("characterId")
+        cell = u.get("cell") or {}
+        out.append({
+            "c": cid,
+            "s": u.get("tier") if final else None,
+            "i": [i for i in (u.get("items") or []) if i],
+            "x": cell.get("x"),
+            "y": cell.get("y"),
+            "core": bool(u.get("isCore")) if final else False,
+            "p": u.get("priority") if final else None,
+        })
+    return out
+
+
+def main():
+    op = Opgg()
+    tools = op.list_tools()
+    champ_ids = tools["tft_get_champion_item_build"]["inputSchema"]["properties"]["champion_id"]["enum"]
+    item_ids = tools["tft_list_champions_for_item"]["inputSchema"]["properties"]["item_id"]["enum"]
+    log(f"tools ok: {len(champ_ids)} champions, {len(item_ids)} items")
+
+    decks = op.call("tft_list_meta_decks")
+    items_raw = op.call("tft_list_item_combinations", lang="zh_TW")
+    aug_raw = op.call("tft_list_augments", lang="zh_TW")
+    lol = op.read_resource("file:///lol/champion_metadata/zh_TW")["rows"]
+    cdragon = fetch_cdragon()
+    names = Names(lol, items_raw["data"], cdragon)
+    log(f"decks {len(decks['data'])}, items {len(items_raw['data'])}, augments {len(aug_raw['rows'])}")
+
+    used_champs, used_items, used_traits = set(), set(), set()
+
+    # -- comps ------------------------------------------------------------
+    comps = []
+    for d in decks["data"]:
+        st = d.get("stat") or {}
+        ds = st.get("deck") or {}
+        badges = {b["key"]: b["value"] for b in d.get("badge", [])}
+        boards = {"final": {"level": len(d["units"]), "units": build_board(d["units"], True)}}
+        for stage in ("early", "middle"):
+            if d.get(stage) and d[stage].get("units"):
+                boards[stage] = {"level": int(d[stage].get("level") or 0) or None,
+                                 "units": build_board(d[stage]["units"], False)}
+        for b in boards.values():
+            for u in b["units"]:
+                used_champs.add(u["c"])
+                used_items.update(u["i"])
+        traits = []
+        for t in d.get("traits", []):
+            if t.get("style", 0) >= 1:
+                used_traits.add(t["key"])
+                traits.append({"t": t["key"], "n": t["numUnits"], "style": t["style"]})
+        traits.sort(key=lambda t: (-t["style"], -t["n"]))
+        name = d.get("name") or {}
+        comps.append({
+            "id": d["id"],
+            "name": name.get("zh_TW") or name.get("en_US") or d["id"],
+            "tier": st.get("opTier"),
+            "score": round(st.get("opScore") or 0, 3),
+            "avg": ds.get("avgPlacement"),
+            "top4": pct(ds.get("top4Rate")),
+            "win": pct(ds.get("winRate")),
+            "pick": pct(ds.get("pickRate")),
+            "games": ds.get("compsCount"),
+            "cost": d.get("cost"),
+            "difficulty": badges.get("difficulty"),
+            "reroll": badges.get("reroll"),
+            "traits": traits,
+            "boards": boards,
+        })
+    tier_rank = {"OP": 0, "S": 1, "A": 2, "B": 3, "C": 4}
+    comps.sort(key=lambda c: (tier_rank.get(c["tier"], 9), c["avg"] or 9))
+
+    # -- item builds per champion -------------------------------------------
+    champions = {}
+    failed = []
+    for n, cid in enumerate(champ_ids, 1):
+        try:
+            rows = op.call("tft_get_champion_item_build", champion_id=cid)["data"]
+        except (OpggError, Exception) as exc:  # one champion failing is not fatal
+            failed.append(cid)
+            log(f"  build {cid} failed: {exc}")
+            continue
+        if not rows:
+            continue
+        total = rows[0].get("totalChampionCount") or 0
+        if not total:
+            continue
+        rows.sort(key=lambda r: -r["itemCount"])
+        min_common = max(100, total * 0.002)
+        min_best = max(300, total * 0.01)
+        common = [r for r in rows if r["itemCount"] >= min_common][:12]
+        best = sorted((r for r in rows if r["itemCount"] >= min_best), key=lambda r: r["avgPlacement"])[:6]
+        keep, seen = [], set()
+        for r in common + best:
+            key = tuple(r["itemNames"])
+            if key in seen:
+                continue
+            seen.add(key)
+            used_items.update(r["itemNames"])
+            keep.append([r["itemNames"], r["itemCount"], r["avgPlacement"], pct(r["top4Rate"]), pct(r["winRate"])])
+        champions[cid] = {"games": total, "builds": keep}
+        used_champs.add(cid)
+        if n % 20 == 0:
+            log(f"  builds {n}/{len(champ_ids)}")
+
+    # -- best champions per item ---------------------------------------------
+    item_cat = {i["apiName"]: i.get("category") for i in items_raw["data"]}
+    item_best = {}
+    for iid in item_ids:
+        if item_cat.get(iid) not in ITEM_CATEGORIES_FOR_LOOKUP:
+            continue
+        try:
+            rows = op.call("tft_list_champions_for_item", item_id=iid)
+        except (OpggError, Exception) as exc:
+            failed.append(iid)
+            log(f"  item {iid} failed: {exc}")
+            continue
+        rows = rows if isinstance(rows, list) else rows.get("data", [])
+        rows = [r for r in rows if r.get("totalCount", 0) >= 200]
+        rows.sort(key=lambda r: -r["totalCount"])
+        if rows:
+            item_best[iid] = [[r["characterId"], r["totalCount"], r["avgPlacement"], pct(r["top4Rate"])]
+                              for r in rows[:12]]
+            used_champs.update(r["characterId"] for r in rows[:12])
+            used_items.add(iid)
+
+    # -- sanity check: never publish broken data -----------------------------
+    if len(comps) < 3 or len(champions) < 20:
+        sys.exit(f"data looks broken: {len(comps)} comps, {len(champions)} champions — not updating")
+
+    # -- name tables ----------------------------------------------------------
+    items_out = {}
+    for it in items_raw["data"]:
+        api = it["apiName"]
+        if api in used_items or it.get("category") in ITEM_CATEGORIES_FOR_LOOKUP:
+            items_out[api] = {"name": names.item(api), "cat": it.get("category"),
+                              "desc": clean_text(it.get("desc")), "parts": it.get("composition") or []}
+    for api in used_items:
+        items_out.setdefault(api, {"name": names.item(api), "cat": None, "desc": "", "parts": []})
+
+    champ_names = {cid: names.champion(cid) for cid in used_champs}
+    for cid, ch in champions.items():
+        ch["name"] = champ_names[cid]
+    trait_names = {t: names.trait(t) for t in used_traits}
+
+    hdr = aug_raw["headers"]
+    augments = []
+    for row in aug_raw["rows"]:
+        a = dict(zip(hdr, row))
+        if not a.get("name"):
+            continue
+        augments.append({"id": a["apiName"], "name": a["name"], "tier": a.get("tier"),
+                         "desc": clean_text(a.get("desc")), "img": a.get("imageUrl"), "stats": None})
+    tier_order = {"prism": 0, "gold": 1, "silver": 2}
+    augments.sort(key=lambda a: (tier_order.get(a["tier"], 9), a["name"]))
+
+    meta = decks.get("metadata") or {}
+    data = {
+        "meta": {
+            "set": items_raw.get("set"),
+            "version": items_raw.get("version"),
+            "games": meta.get("gameStatCounts"),
+            "statTime": meta.get("gameStatDateTime"),
+            "fetched": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+            "failed": failed,
+        },
+        "comps": comps,
+        "champions": champions,
+        "champNames": champ_names,
+        "items": items_out,
+        "itemBest": item_best,
+        "traits": trait_names,
+        "augments": augments,
+    }
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    log(f"wrote {OUT} ({OUT.stat().st_size // 1024} KB): {len(comps)} comps, "
+        f"{len(champions)} champions, {len(item_best)} items, {len(augments)} augments, failed {len(failed)}")
+
+
+if __name__ == "__main__":
+    main()

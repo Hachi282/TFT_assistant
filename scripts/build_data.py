@@ -256,18 +256,34 @@ def main():
             used_items.add(iid)
 
     # -- sanity check: never publish broken data -----------------------------
-    if len(comps) < 3 or len(champions) < 20:
-        sys.exit(f"data looks broken: {len(comps)} comps, {len(champions)} champions — not updating")
+    n_components = sum(1 for it in items_raw["data"] if it.get("category") == "component")
+    if len(comps) < 3 or len(champions) < 20 or n_components < 8:
+        sys.exit(f"data looks broken: {len(comps)} comps, {len(champions)} champions, "
+                 f"{n_components} components — not updating")
 
     # -- name tables ----------------------------------------------------------
+    # basic components, in the order players know them
+    comp_order = ["BFSword", "RecurveBow", "NeedlesslyLargeRod", "TearOfTheGoddess", "ChainVest",
+                  "NegatronCloak", "GiantsBelt", "SparringGloves", "Spatula", "FryingPan"]
+    components = [it for it in items_raw["data"] if it.get("category") == "component"]
+    components.sort(key=lambda it: next((n for n, k in enumerate(comp_order) if it["apiName"].endswith(k)), 99))
+    comp_id_by_name = {it["name"]: it["apiName"] for it in components}
+
     items_out = {}
     for it in items_raw["data"]:
         api = it["apiName"]
         if api in used_items or it.get("category") in ITEM_CATEGORIES_FOR_LOOKUP:
+            recipe = it.get("composition") or []
+            parts = [comp_id_by_name.get(p) for p in recipe]
             items_out[api] = {"name": names.item(api), "cat": it.get("category"),
-                              "desc": clean_text(it.get("desc")), "parts": it.get("composition") or []}
+                              "desc": clean_text(it.get("desc")), "recipe": recipe,
+                              # component ids, only when the item can be built from two components
+                              "parts": parts if len(parts) == 2 and all(parts) else []}
     for api in used_items:
-        items_out.setdefault(api, {"name": names.item(api), "cat": None, "desc": "", "parts": []})
+        items_out.setdefault(api, {"name": names.item(api), "cat": None, "desc": "", "recipe": [], "parts": []})
+    for it in components:
+        items_out[it["apiName"]] = {"name": it["name"], "cat": "component", "desc": clean_text(it.get("desc")),
+                                    "recipe": [], "parts": []}
 
     champ_names = {cid: names.champion(cid) for cid in used_champs}
     for cid, ch in champions.items():
@@ -299,6 +315,7 @@ def main():
         "champions": champions,
         "champNames": champ_names,
         "items": items_out,
+        "components": [it["apiName"] for it in components],
         "itemBest": item_best,
         "traits": trait_names,
         "augments": augments,

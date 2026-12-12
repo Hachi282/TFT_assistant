@@ -63,13 +63,14 @@ const fmtTime = iso => {
 };
 const itemSpan = id => `<span class="item">${esc(inm(id))}</span>`;
 
-const TABS = [['comps', '陣容', '♟'], ['items', '裝備', '⚔'], ['augs', '海克斯', '✦']];
+const TABS = [['rec', '推薦', '◎'], ['comps', '陣容', '♟'], ['items', '裝備', '⚔'], ['augs', '海克斯', '✦']];
 const ITEM_CATS = [['core', '成裝'], ['emblem', '徽章'], ['artifact', '神器']];
 const AUG_TIERS = [['all', '全部'], ['prism', '稜彩'], ['gold', '黃金'], ['silver', '白銀']];
 const AUG_LABEL = { prism: '稜彩', gold: '黃金', silver: '白銀' };
 
 const state = {
-  tab: 'comps', open: new Set(), stage: {},
+  tab: 'rec', open: new Set(), stage: {}, recOpen: new Set(),
+  showAllChamps: false, doneOpen: false, myQ: '', doneQ: '',
   itemMode: 'champ', champ: null, champSort: 'common', champQ: '',
   item: null, itemCat: 'core', itemQ: '',
   augTier: 'all', augQ: '',
@@ -175,7 +176,7 @@ function itemDetail(id) {
   return `<div class="card detail">
     <div class="detail-head"><h2>${esc(inm(id))}</h2>
       <button type="button" class="ghost small" data-act="item" data-id="">換裝備</button></div>
-    ${it.parts && it.parts.length ? `<p class="muted" style="margin:0">合成：${it.parts.map(esc).join(' ＋ ')}</p>` : ''}
+    ${it.recipe && it.recipe.length ? `<p class="muted" style="margin:0">合成：${it.recipe.map(esc).join(' ＋ ')}</p>` : ''}
     ${it.desc ? `<p class="desc">${esc(it.desc)}</p>` : ''}
     <h4 class="muted">最常帶這件的英雄</h4>
     <table class="rank"><thead><tr><th>英雄</th><th class="num">平均名次</th><th class="num">前四</th><th class="num">場數</th></tr></thead>
@@ -211,6 +212,193 @@ function viewAugs() {
 }
 
 /* ------------------------------------------------------------------------ *
+ * recommend: "this is what I have — what can I play?"
+ * ------------------------------------------------------------------------ */
+const MY_STORE = 'tftg.my.v1';
+let my = { comp: {}, done: [], champs: [] };   // components {id: count}, built items [id], champion names
+try {
+  const m = JSON.parse(localStorage.getItem(MY_STORE));
+  if (m && m.comp) my = { comp: m.comp, done: m.done || [], champs: m.champs || [] };
+} catch { /* start empty */ }
+const saveMy = () => localStorage.setItem(MY_STORE, JSON.stringify(my));
+const nComp = () => Object.values(my.comp).reduce((s, n) => s + n, 0);
+
+// champions are matched by display name: OP.GG uses two ids for a few champions
+let CHAMP_POP = [];          // [name, games] most played first
+function prepareRecommend() {
+  const pop = {};
+  Object.keys(D.champNames).forEach(id => { pop[cn(id)] = pop[cn(id)] || 0; });
+  Object.entries(D.champions).forEach(([id, ch]) => { pop[cn(id)] += ch.games; });
+  CHAMP_POP = Object.entries(pop).sort((a, b) => b[1] - a[1]);
+  // drop picks that no longer exist after a data update (e.g. a new set)
+  my.champs = my.champs.filter(n => n in pop);
+  my.done = my.done.filter(id => D.items[id]);
+  Object.keys(my.comp).forEach(id => { if (!D.components.includes(id) || !my.comp[id]) delete my.comp[id]; });
+}
+
+function planItems(c) {
+  const wants = [];
+  [...c.boards.final.units].sort((a, b) => (b.core - a.core) || ((a.p ?? 9) - (b.p ?? 9)))
+    .forEach(u => u.i.forEach(item => wants.push({ item, champ: u.c, core: u.core })));
+  // 1) built items the player already holds
+  const doneLeft = [...my.done];
+  const have = [], rest = [];
+  wants.forEach(w => {
+    const k = doneLeft.indexOf(w.item);
+    if (k >= 0) { doneLeft.splice(k, 1); have.push(w); } else rest.push(w);
+  });
+  // 2) the largest set of wanted items the components can build (small exhaustive search)
+  const pool = { ...my.comp };
+  const cand = rest.filter(w => (D.items[w.item] || {}).parts && D.items[w.item].parts.length === 2).slice(0, 14);
+  let best = { built: [], score: -1 };
+  (function dfs(i, built) {
+    const score = built.length * 10 + built.filter(w => w.core).length;
+    if (i === cand.length) { if (score > best.score) best = { built: [...built], score }; return; }
+    if ((built.length + cand.length - i) * 11 <= best.score) return;   // cannot beat the best any more
+    const [a, b] = D.items[cand[i].item].parts;
+    const ok = a === b ? (pool[a] || 0) >= 2 : (pool[a] || 0) >= 1 && (pool[b] || 0) >= 1;
+    if (ok) {
+      pool[a]--; pool[b]--; built.push(cand[i]);
+      dfs(i + 1, built);
+      built.pop(); pool[a]++; pool[b]++;
+    }
+    dfs(i + 1, built);
+  })(0, []);
+  best.built.forEach(w => { const [a, b] = D.items[w.item].parts; pool[a]--; pool[b]--; });
+  // 3) leftover components that are half of something this comp wants
+  const builtSet = new Set(best.built);
+  const half = [];
+  rest.filter(w => !builtSet.has(w)).forEach(w => {
+    const parts = (D.items[w.item] || {}).parts || [];
+    if (parts.length !== 2) return;
+    const [a, b] = parts;
+    if ((pool[a] || 0) > 0) { pool[a]--; half.push({ ...w, need: b }); }
+    else if ((pool[b] || 0) > 0) { pool[b]--; half.push({ ...w, need: a }); }
+  });
+  const unused = Object.entries(pool).filter(([, n]) => n > 0);
+  const material = nComp() + 2 * my.done.length;
+  // an item you can build right now is worth more than a half-finished one
+  const useful = 2 * best.built.length + 2 * have.length + 0.6 * half.length;
+  return { have, built: best.built, half, unused, itemScore: material ? useful / material : null };
+}
+
+function unitFit(c) {
+  const weight = {};
+  ['early', 'middle'].forEach(k => (c.boards[k] ? c.boards[k].units : []).forEach(u => {
+    weight[cn(u.c)] = Math.max(weight[cn(u.c)] || 0, 1);
+  }));
+  c.boards.final.units.forEach(u => { weight[cn(u.c)] = Math.max(weight[cn(u.c)] || 0, u.core ? 3 : 2); });
+  const hits = my.champs.filter(n => weight[n]);
+  const finalNames = new Set(c.boards.final.units.map(u => cn(u.c)));
+  return {
+    hits, weight, finalSize: finalNames.size,
+    unitScore: my.champs.length ? hits.reduce((s, n) => s + weight[n], 0) / (3 * my.champs.length) : null,
+  };
+}
+
+function recommend() {
+  return D.comps.map(c => {
+    const it = planItems(c);
+    const un = unitFit(c);
+    const strength = Math.min(1, Math.max(0, (4.6 - (c.avg || 4.6)) / 2));
+    const parts = [[0.2, strength]];
+    if (it.itemScore != null) parts.push([0.45, it.itemScore]);
+    if (un.unitScore != null) parts.push([0.35, un.unitScore]);
+    const score = parts.reduce((s, [w, v]) => s + w * v, 0) / parts.reduce((s, [w]) => s + w, 0);
+    return { c, it, un, score };
+  }).sort((a, b) => b.score - a.score);
+}
+
+const partsTxt = id => ((D.items[id] || {}).recipe || []).join('＋');
+const wantTxt = w => `<span class="item">${esc(inm(w.item))}</span> → ${esc(cn(w.champ))}`;
+
+function recCard(r, rank) {
+  const { c, it, un } = r;
+  const open = state.recOpen.has(c.id);
+  const why = [];
+  if (un.hits.length) {
+    why.push(`<li><span class="ok-mark">✔</span>英雄：你有 ${un.hits.map(n => `<b class="${un.weight[n] === 3 ? 'gold' : ''}">${esc(n)}</b>`).join('、')}<span class="muted">（這套成形 ${un.finalSize} 隻）</span></li>`);
+  } else if (my.champs.length) {
+    why.push('<li><span class="no-mark">✘</span>英雄：你手上的英雄這套都用不到</li>');
+  }
+  it.have.forEach(w => why.push(`<li><span class="ok-mark">✔</span>已有 ${wantTxt(w)}</li>`));
+  it.built.forEach(w => why.push(`<li><span class="ok-mark">⚒</span>可以做 ${wantTxt(w)} <span class="muted">（${esc(partsTxt(w.item))}）</span></li>`));
+  it.half.slice(0, 3).forEach(w => why.push(`<li><span class="half-mark">◐</span>差一個 <b>${esc(inm(w.need))}</b> 就能做 ${wantTxt(w)}</li>`));
+  if (it.unused.length) {
+    why.push(`<li><span class="no-mark">✘</span>這套用不到：${it.unused.map(([id, n]) => `${esc(inm(id))}${n > 1 ? `×${n}` : ''}`).join('、')}</li>`);
+  }
+  return `<article class="card rec ${open ? 'open' : ''}">
+    <button type="button" class="comp-head" data-act="rtoggle" data-id="${c.id}" aria-expanded="${open}">
+      <span class="rank">${rank}</span>
+      <span class="tier t-${esc(c.tier)}">${esc(c.tier || '–')}</span>
+      <span class="comp-title"><b>${esc(c.name)}</b>
+        <span class="stats"><span class="${avgCls(c.avg)}">平均 ${avgTxt(c.avg)}</span>・前四 ${pctf(c.top4)}</span>
+        <span class="fit"><span class="fit-bar"><i style="width:${Math.round(r.score * 100)}%"></i></span>契合 ${Math.round(r.score * 100)}</span></span>
+      <span class="chev">▾</span>
+    </button>
+    ${why.length ? `<ul class="why">${why.join('')}</ul>` : ''}
+    ${open ? compBody(c) : ''}
+  </article>`;
+}
+
+function craftable() {
+  // completed items the held components can make, with the champions that do best with them
+  const ids = Object.keys(my.comp).filter(id => my.comp[id] > 0);
+  const out = [];
+  Object.entries(D.items).forEach(([id, it]) => {
+    if (!it.parts || it.parts.length !== 2 || !['core', 'emblem'].includes(it.cat)) return;
+    const [a, b] = it.parts;
+    const ok = a === b ? (my.comp[a] || 0) >= 2 : ids.includes(a) && ids.includes(b);
+    if (!ok) return;
+    const rows = (D.itemBest[id] || []).slice().sort((x, y) => x[2] - y[2]);
+    if (!rows.length) return;
+    const mine = rows.filter(r => my.champs.includes(cn(r[0])));
+    out.push({ id, rows: [...mine, ...rows.filter(r => !mine.includes(r))].slice(0, 4), best: rows[0][2] });
+  });
+  return out.sort((a, b) => a.best - b.best).slice(0, 10);
+}
+
+function viewRec() {
+  const champSet = new Set(my.champs);
+  const coreItems = Object.entries(D.items).filter(([, it]) => (it.cat === 'core' || it.cat === 'emblem') && it.parts.length)
+    .sort((a, b) => a[1].name.localeCompare(b[1].name, 'zh-Hant'));
+  const anything = nComp() || my.done.length || my.champs.length;
+  const recs = recommend();
+  const crafts = nComp() ? craftable() : [];
+  return `<p class="hint">選你現在<b>手上的散件和英雄</b>，下面會排出最適合你轉的陣容。選擇會自動記住，下一場按「清除」重來。</p>
+  <section class="card picker">
+    <div class="picker-head"><h3>我的散件 <span class="muted">${nComp() || ''}</span></h3>
+      <button type="button" class="ghost small" data-act="clear">清除全部</button></div>
+    <div class="comp-grid">${D.components.map(id => {
+      const n = my.comp[id] || 0;
+      return `<div class="stepper ${n ? 'has' : ''}"><button type="button" class="sname" data-act="cplus" data-id="${id}">${esc(inm(id))}${n ? ` <b>×${n}</b>` : ''}</button>`
+        + `<button type="button" class="minus" data-act="cminus" data-id="${id}" ${n ? '' : 'disabled'} aria-label="減少">−</button></div>`;
+    }).join('')}</div>
+    <details ${state.doneOpen ? 'open' : ''} id="doneBox"><summary>已經合成的裝備（選填）${my.done.length ? `：${my.done.map(inm).map(esc).join('、')}` : ''}</summary>
+      ${my.done.length ? `<div class="chips sel">${my.done.map((id, k) => `<button type="button" class="chip core" data-act="dminus" data-k="${k}">${esc(inm(id))} ✕</button>`).join('')}</div>` : ''}
+      <input class="search" id="doneQ" type="search" placeholder="搜尋裝備" value="${esc(state.doneQ)}">
+      <div class="grid-picks" id="doneGrid">${coreItems.map(([id, it]) => `<button type="button" class="pick" data-act="dplus" data-id="${id}" data-name="${esc(it.name)}">${esc(it.name)}</button>`).join('')}</div>
+    </details>
+  </section>
+  <section class="card picker">
+    <div class="picker-head"><h3>我的英雄 <span class="muted">${my.champs.length || ''}</span></h3></div>
+    ${my.champs.length ? `<div class="chips sel">${my.champs.map(n => `<button type="button" class="chip core" data-act="hminus" data-name="${esc(n)}">${esc(n)} ✕</button>`).join('')}</div>` : ''}
+    <input class="search" id="myQ" type="search" placeholder="搜尋英雄（例如：燼）" value="${esc(state.myQ)}">
+    <div class="grid-picks" id="myGrid">${CHAMP_POP.map(([n], k) => `<button type="button" class="pick ${champSet.has(n) ? 'on' : ''}" data-act="hplus" data-name="${esc(n)}" data-rank="${k}">${esc(n)}</button>`).join('')}</div>
+    <button type="button" class="ghost small more" id="moreChamps" data-act="allchamps">顯示全部 ${CHAMP_POP.length} 隻（目前依出場次數排前 30）</button>
+  </section>
+  <h2 class="sec" id="recs">推薦陣容</h2>
+  ${anything ? '' : '<p class="hint">還沒選任何東西，先照強度排。</p>'}
+  <div class="comp-list">${recs.map((r, k) => recCard(r, k + 1)).join('')}</div>
+  <p class="hint">「契合」綜合三件事：你的散件用得上多少（最重要）、你的英雄在不在這套、這套本身多強。目前只能從 OP.GG 公開的 ${D.comps.length} 套強勢陣容裡挑。</p>
+  ${crafts.length ? `<h2 class="sec">你的散件最適合做</h2>
+    <p class="hint">每件裝備列出帶它平均名次最好的英雄（你手上有的排前面）。這部分看全部英雄，不限上面的陣容。</p>
+    <div class="craft-list">${crafts.map(x => `<div class="card craft"><div><span class="item big">${esc(inm(x.id))}</span> <span class="muted">${esc(partsTxt(x.id))}</span></div>
+      <div class="craft-champs">${x.rows.map(r => `<span class="${my.champs.includes(cn(r[0])) ? 'gold' : ''}">${esc(cn(r[0]))} <span class="${avgCls(r[2])}">${r[2].toFixed(2)}</span></span>`).join('')}</div></div>`).join('')}</div>` : ''}
+  ${anything ? '<button type="button" class="jump" data-act="jump">↓ 看推薦</button>' : ''}`;
+}
+
+/* ------------------------------------------------------------------------ *
  * render + events
  * ------------------------------------------------------------------------ */
 function filterGrid(gridSel, q) {
@@ -222,16 +410,36 @@ function filterGrid(gridSel, q) {
   });
 }
 
+function filterMyGrid() {
+  // empty search: the 30 most played (or all after "顯示全部"); otherwise every match
+  const grid = $('#myGrid');
+  if (!grid) return;
+  const s = state.myQ.trim().toLowerCase();
+  grid.querySelectorAll('[data-name]').forEach(el => {
+    el.hidden = s ? !el.dataset.name.toLowerCase().includes(s)
+      : (!state.showAllChamps && Number(el.dataset.rank) >= 30);
+  });
+  const more = $('#moreChamps');
+  if (more) more.hidden = !!s || state.showAllChamps;
+}
+
 function render() {
-  const views = { comps: viewComps, items: viewItems, augs: viewAugs };
-  $('#view').innerHTML = (views[state.tab] || viewComps)();
+  const views = { rec: viewRec, comps: viewComps, items: viewItems, augs: viewAugs };
+  $('#view').innerHTML = (views[state.tab] || viewRec)();
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === state.tab));
   if (state.tab === 'items') { filterGrid('#champGrid', state.champQ); filterGrid('#itemGrid', state.itemQ); }
   if (state.tab === 'augs') filterGrid('#augGrid', state.augQ);
+  if (state.tab === 'rec') {
+    filterMyGrid();
+    filterGrid('#doneGrid', state.doneQ);
+    const box = $('#doneBox');
+    if (box) box.addEventListener('toggle', () => { state.doneOpen = box.open; });
+    updateJump();
+  }
 }
 
 function go(tab) {
-  state.tab = TABS.some(t => t[0] === tab) ? tab : 'comps';
+  state.tab = TABS.some(t => t[0] === tab) ? tab : 'rec';
   render();
   window.scrollTo(0, 0);
 }
@@ -241,7 +449,25 @@ document.addEventListener('click', e => {
   if (!b) return;
   if (b.dataset.tab) { location.hash = b.dataset.tab; return; }
   const { act, id, v } = b.dataset;
+  if (act === 'jump') { $('#recs').scrollIntoView({ behavior: 'smooth' }); return; }
   if (act === 'toggle') { state.open.has(id) ? state.open.delete(id) : state.open.add(id); }
+  else if (act === 'rtoggle') { state.recOpen.has(id) ? state.recOpen.delete(id) : state.recOpen.add(id); }
+  else if (act === 'cplus') { my.comp[id] = (my.comp[id] || 0) + 1; saveMy(); }
+  else if (act === 'cminus') { my.comp[id] = Math.max(0, (my.comp[id] || 0) - 1); if (!my.comp[id]) delete my.comp[id]; saveMy(); }
+  else if (act === 'dplus') { my.done.push(id); saveMy(); }
+  else if (act === 'dminus') { my.done.splice(Number(b.dataset.k), 1); saveMy(); }
+  else if (act === 'hplus') {
+    const n = b.dataset.name;
+    my.champs = my.champs.includes(n) ? my.champs.filter(x => x !== n) : [...my.champs, n];
+    saveMy();
+  }
+  else if (act === 'hminus') { my.champs = my.champs.filter(x => x !== b.dataset.name); saveMy(); }
+  else if (act === 'allchamps') state.showAllChamps = true;
+  else if (act === 'clear') {
+    if (!confirm('清除所有已選的散件、裝備和英雄？')) return;
+    my = { comp: {}, done: [], champs: [] }; saveMy();
+    state.myQ = ''; state.doneQ = ''; state.recOpen.clear();
+  }
   else if (act === 'stage') state.stage[id] = b.dataset.stage;
   else if (act === 'imode') state.itemMode = v;
   else if (act === 'champ') { state.champ = id || null; window.scrollTo(0, 0); }
@@ -257,9 +483,20 @@ document.addEventListener('input', e => {
   if (t.id === 'champQ') { state.champQ = t.value; filterGrid('#champGrid', t.value); }
   if (t.id === 'itemQ') { state.itemQ = t.value; filterGrid('#itemGrid', t.value); }
   if (t.id === 'augQ') { state.augQ = t.value; filterGrid('#augGrid', t.value); }
+  if (t.id === 'doneQ') { state.doneQ = t.value; filterGrid('#doneGrid', t.value); }
+  // no re-render while typing: it would break Chinese input (zhuyin / pinyin)
+  if (t.id === 'myQ') { state.myQ = t.value; filterMyGrid(); }
 });
 
 window.addEventListener('hashchange', () => go(location.hash.slice(1)));
+
+// the "看推薦" button disappears once the results are on screen
+function updateJump() {
+  const btn = $('.jump');
+  const recs = $('#recs');
+  if (btn && recs) btn.hidden = recs.getBoundingClientRect().top < window.innerHeight * 0.8;
+}
+window.addEventListener('scroll', updateJump, { passive: true });
 
 /* ------------------------------------------------------------------------ *
  * start
@@ -275,6 +512,7 @@ function start() {
   $('#loading').hidden = true;
   $('#gate').hidden = true;
   $('#app').hidden = false;
+  prepareRecommend();
   const m = D.meta;
   $('#meta').textContent = `版本 ${m.version || '–'}・資料時間 ${fmtTime(m.statTime)}・${fmtN(m.games)} 場`;
   const tabsHtml = TABS.map(([k, l, ico]) => `<button type="button" data-tab="${k}"><span class="ico">${ico}</span>${l}</button>`).join('');

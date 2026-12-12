@@ -201,3 +201,45 @@ table.rank td.num, table.rank th.num { text-align: right; white-space: nowrap; }
 .atier.silver { background: #cbd5e1; color: #111; }
 .aug .desc { font-size: 13.5px; }
 .empty { color: var(--muted); text-align: center; padding: 24px 0; }
+
+/* recommend ------------------------------------------------------------------ */
+.picker { padding: 12px; margin-bottom: 12px; display: grid; gap: 10px; }
+.picker-head { display: flex; align-items: center; gap: 8px; }
+.picker-head h3 { font-size: 16px; }
+.picker-head .ghost { margin-left: auto; }
+.comp-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+@media (min-width: 620px) { .comp-grid { grid-template-columns: repeat(5, 1fr); } }
+.stepper { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--card2); }
+.stepper.has { border-color: var(--accent); }
+.stepper .sname { flex: 1; background: none; border: 0; padding: 9px 8px; text-align: left; font-size: 14px; }
+.stepper.has .sname { color: var(--accent); }
+.stepper .minus { width: 38px; background: #222b42; border: 0; font-size: 18px; color: var(--muted); }
+.stepper .minus:disabled { opacity: .3; }
+.picker details summary { cursor: pointer; color: var(--muted); font-size: 14px; padding: 2px 0; }
+.picker details[open] summary { margin-bottom: 8px; }
+.chips.sel { padding: 0; }
+.chips.sel .chip { font: inherit; font-size: 14px; }
+.pick.on { background: var(--accent); border-color: var(--accent); color: #1a1407; font-weight: 700; }
+.more { justify-self: start; }
+.sec { font-size: 18px; margin: 18px 4px 8px; scroll-margin-top: 90px; }
+.rank { flex: none; width: 22px; color: var(--muted); font-weight: 700; text-align: center; }
+.fit { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); }
+.fit-bar { flex: 1; max-width: 160px; height: 6px; background: #2a3552; border-radius: 3px; overflow: hidden; }
+.fit-bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+.why { list-style: none; margin: 0; padding: 0 12px 12px; display: grid; gap: 5px; font-size: 14px; }
+.why li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.ok-mark, .no-mark, .half-mark { width: 1.3em; text-align: center; flex: none; }
+.ok-mark { color: var(--good); }
+.half-mark { color: var(--accent); }
+.no-mark { color: var(--bad); }
+.gold { color: var(--accent); }
+.craft-list { display: grid; gap: 8px; }
+.craft { padding: 10px 12px; display: grid; gap: 6px; }
+.item.big { font-size: 14.5px; font-weight: 600; }
+.craft-champs { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 14px; }
+.jump {
+  position: fixed; right: 14px; bottom: calc(74px + var(--safe-b)); z-index: 6;
+  background: var(--accent); color: #1a1407; border: 0; border-radius: 999px; padding: 9px 16px;
+  font-weight: 700; box-shadow: 0 4px 14px rgba(0, 0, 0, .45);
+}
+@media (min-width: 820px) { .jump { bottom: 24px; } }

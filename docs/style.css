@@ -281,16 +281,30 @@ table.rank .who { display: inline-flex; align-items: center; gap: 7px; }
 .picker-head .ghost { margin-left: auto; }
 .comp-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
 @media (min-width: 620px) { .comp-grid { grid-template-columns: repeat(5, 1fr); } }
-.stepper { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--card2); }
-.stepper.has { border-color: var(--accent); }
-.stepper .sname {
-  flex: 1; min-width: 0; display: flex; align-items: center; gap: 7px;
-  background: none; border: 0; padding: 6px 6px; text-align: left; font-size: 14px;
+.stepper {
+  display: grid; grid-template-columns: 40px 1fr 40px; align-items: stretch;
+  border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--card2);
 }
-.stepper .sname .ii { width: 30px; height: 30px; }
-.stepper.has .sname { color: var(--accent); }
-.stepper .minus { width: 36px; background: var(--chip); border: 0; font-size: 18px; color: var(--muted); }
-.stepper .minus:disabled { opacity: .3; }
+.stepper.has { border-color: var(--accent); }
+.st-btn {
+  border: 0; font-size: 20px; font-weight: 700; line-height: 1; display: grid; place-items: center;
+  background: var(--chip); color: var(--muted);
+}
+.st-btn.plus { background: var(--accent-bg); color: var(--on-accent); }
+.st-btn:disabled { opacity: .35; cursor: default; }
+.st-main {
+  min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  background: none; border: 0; padding: 7px 2px 5px; font-size: 12.5px; line-height: 1.2;
+}
+.st-ico { position: relative; flex: none; display: grid; }
+.st-ico .ii { width: 32px; height: 32px; border-radius: 6px; }
+.st-ico .badge {
+  position: absolute; right: -7px; top: -7px; min-width: 19px; height: 19px; padding: 0 4px;
+  border-radius: 10px; background: var(--accent-bg); color: var(--on-accent); font-size: 12px;
+  display: grid; place-items: center; border: 2px solid var(--card2);
+}
+.st-name { max-width: 100%; overflow: hidden; white-space: nowrap; }
+.stepper.has .st-name { color: var(--accent); font-weight: 700; }
 .picker details summary { cursor: pointer; color: var(--muted); font-size: 14px; padding: 2px 0; }
 .picker details[open] summary { margin-bottom: 8px; }
 .chips.sel { padding: 0; }
@@ -323,3 +337,38 @@ table.rank .who { display: inline-flex; align-items: center; gap: 7px; }
 @media (min-width: 820px) { .jump { bottom: 24px; } }
 .to { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .nowrap { white-space: nowrap; }
+
+/* close button on detail panels */
+.detail { position: relative; }
+.detail-head { padding-right: 48px; }
+.close-x {
+  position: absolute; top: 10px; right: 10px; width: 38px; height: 38px; border-radius: 50%;
+  border: 1px solid var(--line); background: var(--card2); color: var(--muted);
+  font-size: 18px; line-height: 1; display: grid; place-items: center;
+}
+.close-x:hover { color: var(--text); }
+
+/* carousel / component priority */
+.need-line { display: grid; gap: 6px; }
+.need-label { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; font-weight: 600; }
+.need-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.need {
+  display: inline-flex; align-items: center; gap: 5px; background: var(--chip); color: var(--chip-text);
+  border-radius: 8px; padding: 2px 8px 2px 3px; font-size: 13.5px;
+}
+.need .ii { width: 24px; height: 24px; }
+.need b { color: var(--accent); }
+.need-rank {
+  font-style: normal; font-size: 11px; font-weight: 700; width: 17px; height: 17px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--line); color: var(--text);
+}
+.need-mini-row { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; padding: 0 12px 12px; }
+.need-mini-row .need-label { margin-right: 4px; }
+.need-mini { position: relative; display: inline-grid; }
+.need-mini .ii { width: 28px; height: 28px; border-radius: 6px; }
+.need-mini b {
+  position: absolute; right: -5px; bottom: -5px; min-width: 16px; height: 16px; padding: 0 3px;
+  border-radius: 8px; background: var(--accent-bg); color: var(--on-accent); font-size: 11px;
+  display: grid; place-items: center; border: 2px solid var(--card);
+}
+.gt { font-style: normal; color: var(--muted); margin: 0 2px; }

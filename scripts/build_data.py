@@ -151,13 +151,19 @@ class Names:
         groups = {}
         for i in ids:
             groups.setdefault(names[i], []).append(i)
+        official = {norm(k) for k in self.dd["champion"]}
         for group in groups.values():
             keys = {norm(i) for i in group}
             if len(keys) < 2:
                 continue
+            # only one of them is in Riot's champion list (Seraphine): that one keeps the plain
+            # name and the other forms get a label. Several official ones (Akali): label them all.
+            plain = keys & official if len(keys & official) == 1 else set()
             lol_prefix = [k.lower() for k in self.lol if all(x.startswith(k.lower()) for x in keys)]
             prefix = max(lol_prefix, key=len) if lol_prefix else os.path.commonprefix(sorted(keys))
             for i in group:
+                if norm(i) in plain:
+                    continue
                 original = strip_set(i).replace("_", "")
                 variant = original[len(prefix):]
                 if variant:

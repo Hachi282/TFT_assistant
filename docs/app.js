@@ -104,6 +104,32 @@ function board(units) {
   return `<div class="board">${rows}</div><p class="board-note">上方是前排（靠近敵人）・外框顏色＝費用・★ 核心英雄・● 裝備數</p>`;
 }
 
+// which components to grab at the carousel (選秀): the main carry's items count most
+function compNeeds(c) {
+  const units = c.boards.final.units.filter(u => u.i.length);
+  const main = units.filter(u => u.core).sort((a, b) => (a.p ?? 9) - (b.p ?? 9))[0] || null;
+  const add = (tally, u, w) => u.i.forEach(i => ((D.items[i] || {}).parts || []).forEach(part => {
+    tally[part] = tally[part] || { n: 0, w: 0 };
+    tally[part].n += 1;
+    tally[part].w += w;
+  }));
+  const all = {}, mine = {};
+  units.forEach(u => add(all, u, u === main ? 3 : u.core ? 2 : 1));
+  if (main) add(mine, main, 1);
+  const order = t => Object.entries(t).sort((a, b) => b[1].w - a[1].w || b[1].n - a[1].n);
+  return { main, all: order(all), mine: order(mine) };
+}
+const needChip = ([id, t], k) => `<span class="need">${k != null ? `<i class="need-rank">${k + 1}</i>` : ''}${itemIco(id)}<span>${esc(inm(id))}</span><b>×${t.n}</b></span>`;
+
+function needsBlock(c) {
+  const nd = compNeeds(c);
+  if (!nd.all.length) return '';
+  return `<h4>選秀／散件優先順序</h4>
+    ${nd.main ? `<div class="need-line"><span class="need-label">主C ${champIco(nd.main.c)}${esc(cn(nd.main.c))}</span><div class="need-list">${nd.mine.map(x => needChip(x)).join('')}</div></div>` : ''}
+    <div class="need-line"><span class="need-label">整個陣容</span><div class="need-list">${nd.all.map((x, k) => needChip(x, k)).join('')}</div></div>
+    <p class="tips">選秀時先拿排前面的。「×數字」＝做齊這套成裝總共要幾個；排序時主C 的裝備最優先，其次是其他核心英雄。</p>`;
+}
+
 function compBody(c) {
   const stages = [['early', '前期'], ['middle', '中期'], ['final', '成形']].filter(([k]) => c.boards[k]);
   const cur = c.boards[state.stage[c.id]] ? state.stage[c.id] : 'final';
@@ -120,9 +146,16 @@ function compBody(c) {
     ${units.some(u => u.x && u.y) ? board(units)
       : `<p class="hint">OP.GG 沒有提供這個階段的站位${stages.length > 1 ? '，可以切到其他階段看' : ''}。這階段的英雄：${units.map(u => esc(cn(u.c))).join('、')}</p>`}
     ${withItems.length ? `<h4>裝備</h4><ul class="carry">${withItems.map(u => `<li><span class="who">${champIco(u.c)}${esc(cn(u.c))}</span>${u.i.map(itemSpan).join('')}</li>`).join('')}</ul>` : ''}
+    ${needsBlock(c)}
     ${cur === 'final' && c.traits.length ? `<h4>羈絆</h4><div class="traits">${c.traits.map(t => `<span class="trait st-${t.style}">${esc(tn(t.t))} ${t.n}</span>`).join('')}</div>` : ''}
     <p class="tips">${tips.join('・')}</p>
   </div>`;
+}
+
+function needsMini(c) {
+  const top = compNeeds(c).all.slice(0, 5);
+  if (!top.length) return '';
+  return `<div class="need-mini-row"><span class="need-label">選秀優先</span>${top.map(([id, t]) => `<span class="need-mini" title="${esc(inm(id))}">${itemIco(id)}<b>${t.n}</b></span>`).join('<i class="gt">›</i>')}</div>`;
 }
 
 function compCard(c) {
@@ -136,12 +169,12 @@ function compCard(c) {
       <span class="chev">▾</span>
     </button>
     <div class="chips">${units.map(u => `<span class="chip champ ${u.core ? 'core' : ''}">${champIco(u.c)}${esc(cn(u.c))}${u.s >= 3 ? '<i class="star">3星</i>' : ''}</span>`).join('')}</div>
-    ${open ? compBody(c) : ''}
+    ${open ? compBody(c) : needsMini(c)}
   </article>`;
 }
 
 function viewComps() {
-  return `<p class="hint">依 OP.GG 評級排序（OP＞S＞A）。<b>平均名次</b>越小越好（1＝第一名）；<b>前四率</b>＝打進前四名的比例。點卡片看站位和裝備，金框是核心英雄。</p>
+  return `<p class="hint">依 OP.GG 評級排序（OP＞S＞A）。<b>平均名次</b>越小越好（1＝第一名）；<b>前四率</b>＝打進前四名的比例。金框是核心英雄；「選秀優先」是這套最需要的散件（數字＝總共要幾個）。點卡片看站位、裝備和完整的散件順序。</p>
     <div class="comp-list">${D.comps.map(compCard).join('')}</div>`;
 }
 
@@ -154,7 +187,7 @@ function champDetail(id) {
   const comps = D.comps.filter(c => c.boards.final.units.some(u => u.c === id));
   return `<div class="card detail">
     <div class="detail-head">${champIco(id, 'big-img')}<h2>${esc(cn(id))}</h2><span class="muted">共 ${fmtN(ch.games)} 場</span>
-      <button type="button" class="ghost small" data-act="champ" data-id="">換英雄</button></div>
+      <button type="button" class="close-x" data-act="champ" data-id="" aria-label="關閉，換一隻英雄" title="關閉">✕</button></div>
     <div class="seg">
       <button type="button" data-act="csort" data-v="common" class="${state.champSort === 'common' ? 'on' : ''}">最多人用</button>
       <button type="button" data-act="csort" data-v="best" class="${state.champSort === 'best' ? 'on' : ''}">名次最好</button>
@@ -181,7 +214,7 @@ function itemDetail(id) {
   const rows = D.itemBest[id] || [];
   return `<div class="card detail">
     <div class="detail-head">${itemIco(id, 'ii big-img')}<h2>${esc(inm(id))}</h2>
-      <button type="button" class="ghost small" data-act="item" data-id="">換裝備</button></div>
+      <button type="button" class="close-x" data-act="item" data-id="" aria-label="關閉，換一件裝備" title="關閉">✕</button></div>
     ${it.recipe && it.recipe.length ? `<p class="muted" style="margin:0">合成：${it.recipe.map(esc).join(' ＋ ')}</p>` : ''}
     ${it.desc ? `<p class="desc">${esc(it.desc)}</p>` : ''}
     <h4 class="muted">最常帶這件的英雄</h4>
@@ -375,14 +408,16 @@ function viewRec() {
   const anything = nComp() || my.done.length || my.champs.length;
   const recs = recommend();
   const crafts = nComp() ? craftable() : [];
-  return `<p class="hint">選你現在<b>手上的散件和英雄</b>，下面會排出最適合你轉的陣容。選擇會自動記住，下一場按「清除」重來。</p>
+  return `<p class="hint">選你現在<b>手上的散件和英雄</b>，下面會排出最適合你轉的陣容。散件按「＋」「−」調整數量；選擇會自動記住，下一場按「清除全部」重來。</p>
   <section class="card picker">
     <div class="picker-head"><h3>我的散件 <span class="muted">${nComp() || ''}</span></h3>
       <button type="button" class="ghost small" data-act="clear">清除全部</button></div>
     <div class="comp-grid">${D.components.map(id => {
       const n = my.comp[id] || 0;
-      return `<div class="stepper ${n ? 'has' : ''}"><button type="button" class="sname" data-act="cplus" data-id="${id}">${itemIco(id)}<span>${esc(inm(id))}${n ? ` <b>×${n}</b>` : ''}</span></button>`
-        + `<button type="button" class="minus" data-act="cminus" data-id="${id}" ${n ? '' : 'disabled'} aria-label="減少">−</button></div>`;
+      return `<div class="stepper ${n ? 'has' : ''}">`
+        + `<button type="button" class="st-btn minus" data-act="cminus" data-id="${id}" ${n ? '' : 'disabled'} aria-label="${esc(inm(id))} 減一個">−</button>`
+        + `<button type="button" class="st-main" data-act="cplus" data-id="${id}" aria-label="${esc(inm(id))} 加一個"><span class="st-ico">${itemIco(id)}${n ? `<b class="badge">${n}</b>` : ''}</span><span class="st-name">${esc(inm(id))}</span></button>`
+        + `<button type="button" class="st-btn plus" data-act="cplus" data-id="${id}" aria-label="${esc(inm(id))} 加一個">＋</button></div>`;
     }).join('')}</div>
     <details ${state.doneOpen ? 'open' : ''} id="doneBox"><summary>已經合成的裝備（選填）${my.done.length ? `：${my.done.map(inm).map(esc).join('、')}` : ''}</summary>
       ${my.done.length ? `<div class="chips sel">${my.done.map((id, k) => `<button type="button" class="chip core" data-act="dminus" data-k="${k}">${itemIco(id)}${esc(inm(id))} ✕</button>`).join('')}</div>` : ''}

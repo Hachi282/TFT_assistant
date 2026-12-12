@@ -13,6 +13,10 @@
 <meta name="apple-mobile-web-app-title" content="戰棋攻略">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="style.css">
+<script>
+  // apply the saved light/dark choice before the page is drawn (no flash)
+  try { var t = localStorage.getItem('tftg.theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
 </head>
 <body>
 <div id="loading" class="loading">載入中…</div>
@@ -35,13 +39,14 @@
     <div class="top-row">
       <h1>戰棋攻略</h1>
       <nav class="tabs tabs-top" aria-label="分頁"></nav>
+      <button id="theme" class="ghost small" type="button" title="切換亮色／暗色">◐ 自動</button>
       <button id="logout" class="ghost small" type="button">登出</button>
     </div>
     <p id="meta" class="meta"></p>
   </header>
   <main id="view"></main>
   <footer class="foot">
-    資料來源：OP.GG（陣容、出裝統計；海克斯名稱與說明），每天台灣時間早上 7 點自動更新。<br>
+    資料來源：OP.GG（陣容、出裝統計）；名稱與圖片來自 Riot 官方 Data Dragon。每天台灣時間早上 7 點自動更新。<br>
     本站僅供實驗室內部使用，不是 Riot Games 官方網站。
   </footer>
   <nav class="tabs tabs-bottom" aria-label="分頁"></nav>

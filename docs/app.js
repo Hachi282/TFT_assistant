@@ -61,7 +61,13 @@ const fmtTime = iso => {
   const d = new Date(iso);
   return d.toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
 };
-const itemSpan = id => `<span class="item">${esc(inm(id))}</span>`;
+const IMG = (src, cls) => (src ? `<img class="${cls}" src="${esc(src)}" alt="" loading="lazy" decoding="async">` : '');
+const itemIco = (id, cls = 'ii') => IMG((D.items[id] || {}).img, cls);
+const itemSpan = id => `<span class="item">${itemIco(id)}${esc(inm(id))}</span>`;
+const cinfo = id => (D.champInfo && D.champInfo[id]) || {};
+const champIco = (id, extra = '') => IMG(cinfo(id).img, `ci c${cinfo(id).cost || 0} ${extra}`);
+let NAME_INFO = {};          // display name -> {cost, img}; the recommend page works with names
+const nameIco = n => IMG((NAME_INFO[n] || {}).img, `ci c${(NAME_INFO[n] || {}).cost || 0}`);
 
 const TABS = [['rec', '推薦', '◎'], ['comps', '陣容', '♟'], ['items', '裝備', '⚔'], ['augs', '海克斯', '✦']];
 const ITEM_CATS = [['core', '成裝'], ['emblem', '徽章'], ['artifact', '神器']];
@@ -88,14 +94,14 @@ function board(units) {
     for (let x = 1; x <= 7; x++) {
       const u = at[`${y},${x}`];
       cells += u
-        ? `<div class="hex has ${u.core ? 'core' : ''}" title="${esc(cn(u.c))}"><span class="n">${esc(short(cn(u.c)))}</span>`
-          + `${u.i.length ? `<span class="dots">${'●'.repeat(u.i.length)}</span>` : ''}`
-          + `${u.s >= 3 ? '<span class="s3">★3</span>' : ''}</div>`
+        ? `<div class="hex has c${cinfo(u.c).cost || 0}" title="${esc(cn(u.c))}">${IMG(cinfo(u.c).img, 'hex-img')}`
+          + `<span class="top-mark">${u.core ? '★' : ''}${'●'.repeat(u.i.length)}${u.s >= 3 ? ' 3星' : ''}</span>`
+          + `<span class="n">${esc(short(cn(u.c)))}</span></div>`
         : '<div class="hex"></div>';
     }
     rows += `<div class="hrow ${y % 2 === 1 ? 'shift' : ''}">${cells}</div>`;
   }
-  return `<div class="board">${rows}</div><p class="board-note">上方是前排（靠近敵人）・金色是核心英雄・圓點是裝備數</p>`;
+  return `<div class="board">${rows}</div><p class="board-note">上方是前排（靠近敵人）・外框顏色＝費用・★ 核心英雄・● 裝備數</p>`;
 }
 
 function compBody(c) {
@@ -113,7 +119,7 @@ function compBody(c) {
     <div class="seg">${stages.map(([k, l]) => `<button type="button" data-act="stage" data-id="${c.id}" data-stage="${k}" class="${k === cur ? 'on' : ''}">${l}${k !== 'final' && c.boards[k].level ? ` <small>${c.boards[k].level} 級</small>` : ''}</button>`).join('')}</div>
     ${units.some(u => u.x && u.y) ? board(units)
       : `<p class="hint">OP.GG 沒有提供這個階段的站位${stages.length > 1 ? '，可以切到其他階段看' : ''}。這階段的英雄：${units.map(u => esc(cn(u.c))).join('、')}</p>`}
-    ${withItems.length ? `<h4>裝備</h4><ul class="carry">${withItems.map(u => `<li><b>${esc(cn(u.c))}</b>${u.i.map(itemSpan).join('')}</li>`).join('')}</ul>` : ''}
+    ${withItems.length ? `<h4>裝備</h4><ul class="carry">${withItems.map(u => `<li><span class="who">${champIco(u.c)}${esc(cn(u.c))}</span>${u.i.map(itemSpan).join('')}</li>`).join('')}</ul>` : ''}
     ${cur === 'final' && c.traits.length ? `<h4>羈絆</h4><div class="traits">${c.traits.map(t => `<span class="trait st-${t.style}">${esc(tn(t.t))} ${t.n}</span>`).join('')}</div>` : ''}
     <p class="tips">${tips.join('・')}</p>
   </div>`;
@@ -129,7 +135,7 @@ function compCard(c) {
         <span class="stats"><span class="${avgCls(c.avg)}">平均 ${avgTxt(c.avg)}</span>・前四 ${pctf(c.top4)}・出場 ${pick(c.pick)}</span></span>
       <span class="chev">▾</span>
     </button>
-    <div class="chips">${units.map(u => `<span class="chip ${u.core ? 'core' : ''}">${esc(cn(u.c))}${u.s >= 3 ? '<i class="star">★3</i>' : ''}</span>`).join('')}</div>
+    <div class="chips">${units.map(u => `<span class="chip champ ${u.core ? 'core' : ''}">${champIco(u.c)}${esc(cn(u.c))}${u.s >= 3 ? '<i class="star">3星</i>' : ''}</span>`).join('')}</div>
     ${open ? compBody(c) : ''}
   </article>`;
 }
@@ -147,7 +153,7 @@ function champDetail(id) {
   else rows.sort((a, b) => b.n - a.n);
   const comps = D.comps.filter(c => c.boards.final.units.some(u => u.c === id));
   return `<div class="card detail">
-    <div class="detail-head"><h2>${esc(cn(id))}</h2><span class="muted">共 ${fmtN(ch.games)} 場</span>
+    <div class="detail-head">${champIco(id, 'big-img')}<h2>${esc(cn(id))}</h2><span class="muted">共 ${fmtN(ch.games)} 場</span>
       <button type="button" class="ghost small" data-act="champ" data-id="">換英雄</button></div>
     <div class="seg">
       <button type="button" data-act="csort" data-v="common" class="${state.champSort === 'common' ? 'on' : ''}">最多人用</button>
@@ -167,20 +173,20 @@ function champPanel() {
   const list = Object.entries(D.champions).sort((a, b) => b[1].games - a[1].games);
   return `<input class="search" id="champQ" type="search" placeholder="搜尋英雄（例如：燼）" value="${esc(state.champQ)}">
     <p class="hint">依出場次數排序，點英雄看推薦裝備。</p>
-    <div class="grid-picks" id="champGrid">${list.map(([id, ch]) => `<button type="button" class="pick" data-act="champ" data-id="${id}" data-name="${esc(cn(id))}">${esc(cn(id))}<small>${fmtN(ch.games)}</small></button>`).join('')}</div>`;
+    <div class="grid-picks" id="champGrid">${list.map(([id, ch]) => `<button type="button" class="pick" data-act="champ" data-id="${id}" data-name="${esc(cn(id))}">${champIco(id)}${esc(cn(id))}<small>${fmtN(ch.games)}</small></button>`).join('')}</div>`;
 }
 
 function itemDetail(id) {
   const it = D.items[id] || {};
   const rows = D.itemBest[id] || [];
   return `<div class="card detail">
-    <div class="detail-head"><h2>${esc(inm(id))}</h2>
+    <div class="detail-head">${itemIco(id, 'ii big-img')}<h2>${esc(inm(id))}</h2>
       <button type="button" class="ghost small" data-act="item" data-id="">換裝備</button></div>
     ${it.recipe && it.recipe.length ? `<p class="muted" style="margin:0">合成：${it.recipe.map(esc).join(' ＋ ')}</p>` : ''}
     ${it.desc ? `<p class="desc">${esc(it.desc)}</p>` : ''}
     <h4 class="muted">最常帶這件的英雄</h4>
     <table class="rank"><thead><tr><th>英雄</th><th class="num">平均名次</th><th class="num">前四</th><th class="num">場數</th></tr></thead>
-    <tbody>${rows.map(r => `<tr><td>${esc(cn(r[0]))}</td><td class="num ${avgCls(r[2])}">${r[2].toFixed(2)}</td><td class="num">${pctf(r[3])}</td><td class="num muted">${fmtN(r[1])}</td></tr>`).join('')}</tbody></table>
+    <tbody>${rows.map(r => `<tr><td><span class="who">${champIco(r[0])}${esc(cn(r[0]))}</span></td><td class="num ${avgCls(r[2])}">${r[2].toFixed(2)}</td><td class="num">${pctf(r[3])}</td><td class="num muted">${fmtN(r[1])}</td></tr>`).join('')}</tbody></table>
   </div>`;
 }
 
@@ -190,7 +196,7 @@ function itemPanel() {
     .sort((a, b) => D.itemBest[b].reduce((s, r) => s + r[1], 0) - D.itemBest[a].reduce((s, r) => s + r[1], 0));
   return `<div class="seg">${ITEM_CATS.map(([k, l]) => `<button type="button" data-act="icat" data-v="${k}" class="${state.itemCat === k ? 'on' : ''}">${l}</button>`).join('')}</div>
     <input class="search" id="itemQ" type="search" placeholder="搜尋裝備" value="${esc(state.itemQ)}">
-    <div class="grid-picks" id="itemGrid">${list.map(id => `<button type="button" class="pick" data-act="item" data-id="${id}" data-name="${esc(inm(id))}">${esc(inm(id))}</button>`).join('') || '<p class="empty">沒有資料</p>'}</div>`;
+    <div class="grid-picks" id="itemGrid">${list.map(id => `<button type="button" class="pick" data-act="item" data-id="${id}" data-name="${esc(inm(id))}">${itemIco(id)}${esc(inm(id))}</button>`).join('') || '<p class="empty">沒有資料</p>'}</div>`;
 }
 
 function viewItems() {
@@ -230,6 +236,10 @@ function prepareRecommend() {
   Object.keys(D.champNames).forEach(id => { pop[cn(id)] = pop[cn(id)] || 0; });
   Object.entries(D.champions).forEach(([id, ch]) => { pop[cn(id)] += ch.games; });
   CHAMP_POP = Object.entries(pop).sort((a, b) => b[1] - a[1]);
+  NAME_INFO = {};
+  Object.keys(D.champNames).forEach(id => {
+    if (!NAME_INFO[cn(id)] || !NAME_INFO[cn(id)].img) NAME_INFO[cn(id)] = cinfo(id);
+  });
   // drop picks that no longer exist after a data update (e.g. a new set)
   my.champs = my.champs.filter(n => n in pop);
   my.done = my.done.filter(id => D.items[id]);
@@ -310,22 +320,22 @@ function recommend() {
 }
 
 const partsTxt = id => ((D.items[id] || {}).recipe || []).join('＋');
-const wantTxt = w => `<span class="item">${esc(inm(w.item))}</span> → ${esc(cn(w.champ))}`;
+const wantTxt = w => `${itemSpan(w.item)}<span class="to">→ ${champIco(w.champ)}${esc(cn(w.champ))}</span>`;
 
 function recCard(r, rank) {
   const { c, it, un } = r;
   const open = state.recOpen.has(c.id);
   const why = [];
   if (un.hits.length) {
-    why.push(`<li><span class="ok-mark">✔</span>英雄：你有 ${un.hits.map(n => `<b class="${un.weight[n] === 3 ? 'gold' : ''}">${esc(n)}</b>`).join('、')}<span class="muted">（這套成形 ${un.finalSize} 隻）</span></li>`);
+    why.push(`<li><span class="ok-mark">✔</span>英雄：你有 ${un.hits.map(n => `${nameIco(n)}<b class="${un.weight[n] === 3 ? 'gold' : ''}">${esc(n)}</b>`).join(' ')}<span class="muted">（這套成形 ${un.finalSize} 隻）</span></li>`);
   } else if (my.champs.length) {
     why.push('<li><span class="no-mark">✘</span>英雄：你手上的英雄這套都用不到</li>');
   }
   it.have.forEach(w => why.push(`<li><span class="ok-mark">✔</span>已有 ${wantTxt(w)}</li>`));
-  it.built.forEach(w => why.push(`<li><span class="ok-mark">⚒</span>可以做 ${wantTxt(w)} <span class="muted">（${esc(partsTxt(w.item))}）</span></li>`));
-  it.half.slice(0, 3).forEach(w => why.push(`<li><span class="half-mark">◐</span>差一個 <b>${esc(inm(w.need))}</b> 就能做 ${wantTxt(w)}</li>`));
+  it.built.forEach(w => why.push(`<li><span class="ok-mark">⚒</span>可以做 ${wantTxt(w)} <span class="muted nowrap">（${esc(partsTxt(w.item))}）</span></li>`));
+  it.half.slice(0, 3).forEach(w => why.push(`<li><span class="half-mark">◐</span>差一個 ${itemIco(w.need)}<b>${esc(inm(w.need))}</b> 就能做 ${wantTxt(w)}</li>`));
   if (it.unused.length) {
-    why.push(`<li><span class="no-mark">✘</span>這套用不到：${it.unused.map(([id, n]) => `${esc(inm(id))}${n > 1 ? `×${n}` : ''}`).join('、')}</li>`);
+    why.push(`<li><span class="no-mark">✘</span>這套用不到：${it.unused.map(([id, n]) => `${itemIco(id)}${esc(inm(id))}${n > 1 ? `×${n}` : ''}`).join(' ')}</li>`);
   }
   return `<article class="card rec ${open ? 'open' : ''}">
     <button type="button" class="comp-head" data-act="rtoggle" data-id="${c.id}" aria-expanded="${open}">
@@ -371,20 +381,20 @@ function viewRec() {
       <button type="button" class="ghost small" data-act="clear">清除全部</button></div>
     <div class="comp-grid">${D.components.map(id => {
       const n = my.comp[id] || 0;
-      return `<div class="stepper ${n ? 'has' : ''}"><button type="button" class="sname" data-act="cplus" data-id="${id}">${esc(inm(id))}${n ? ` <b>×${n}</b>` : ''}</button>`
+      return `<div class="stepper ${n ? 'has' : ''}"><button type="button" class="sname" data-act="cplus" data-id="${id}">${itemIco(id)}<span>${esc(inm(id))}${n ? ` <b>×${n}</b>` : ''}</span></button>`
         + `<button type="button" class="minus" data-act="cminus" data-id="${id}" ${n ? '' : 'disabled'} aria-label="減少">−</button></div>`;
     }).join('')}</div>
     <details ${state.doneOpen ? 'open' : ''} id="doneBox"><summary>已經合成的裝備（選填）${my.done.length ? `：${my.done.map(inm).map(esc).join('、')}` : ''}</summary>
-      ${my.done.length ? `<div class="chips sel">${my.done.map((id, k) => `<button type="button" class="chip core" data-act="dminus" data-k="${k}">${esc(inm(id))} ✕</button>`).join('')}</div>` : ''}
+      ${my.done.length ? `<div class="chips sel">${my.done.map((id, k) => `<button type="button" class="chip core" data-act="dminus" data-k="${k}">${itemIco(id)}${esc(inm(id))} ✕</button>`).join('')}</div>` : ''}
       <input class="search" id="doneQ" type="search" placeholder="搜尋裝備" value="${esc(state.doneQ)}">
-      <div class="grid-picks" id="doneGrid">${coreItems.map(([id, it]) => `<button type="button" class="pick" data-act="dplus" data-id="${id}" data-name="${esc(it.name)}">${esc(it.name)}</button>`).join('')}</div>
+      <div class="grid-picks" id="doneGrid">${coreItems.map(([id, it]) => `<button type="button" class="pick" data-act="dplus" data-id="${id}" data-name="${esc(it.name)}">${itemIco(id)}${esc(it.name)}</button>`).join('')}</div>
     </details>
   </section>
   <section class="card picker">
     <div class="picker-head"><h3>我的英雄 <span class="muted">${my.champs.length || ''}</span></h3></div>
-    ${my.champs.length ? `<div class="chips sel">${my.champs.map(n => `<button type="button" class="chip core" data-act="hminus" data-name="${esc(n)}">${esc(n)} ✕</button>`).join('')}</div>` : ''}
+    ${my.champs.length ? `<div class="chips sel">${my.champs.map(n => `<button type="button" class="chip core" data-act="hminus" data-name="${esc(n)}">${nameIco(n)}${esc(n)} ✕</button>`).join('')}</div>` : ''}
     <input class="search" id="myQ" type="search" placeholder="搜尋英雄（例如：燼）" value="${esc(state.myQ)}">
-    <div class="grid-picks" id="myGrid">${CHAMP_POP.map(([n], k) => `<button type="button" class="pick ${champSet.has(n) ? 'on' : ''}" data-act="hplus" data-name="${esc(n)}" data-rank="${k}">${esc(n)}</button>`).join('')}</div>
+    <div class="grid-picks" id="myGrid">${CHAMP_POP.map(([n], k) => `<button type="button" class="pick ${champSet.has(n) ? 'on' : ''}" data-act="hplus" data-name="${esc(n)}" data-rank="${k}">${nameIco(n)}${esc(n)}</button>`).join('')}</div>
     <button type="button" class="ghost small more" id="moreChamps" data-act="allchamps">顯示全部 ${CHAMP_POP.length} 隻（目前依出場次數排前 30）</button>
   </section>
   <h2 class="sec" id="recs">推薦陣容</h2>
@@ -393,8 +403,8 @@ function viewRec() {
   <p class="hint">「契合」綜合三件事：你的散件用得上多少（最重要）、你的英雄在不在這套、這套本身多強。目前只能從 OP.GG 公開的 ${D.comps.length} 套強勢陣容裡挑。</p>
   ${crafts.length ? `<h2 class="sec">你的散件最適合做</h2>
     <p class="hint">每件裝備列出帶它平均名次最好的英雄（你手上有的排前面）。這部分看全部英雄，不限上面的陣容。</p>
-    <div class="craft-list">${crafts.map(x => `<div class="card craft"><div><span class="item big">${esc(inm(x.id))}</span> <span class="muted">${esc(partsTxt(x.id))}</span></div>
-      <div class="craft-champs">${x.rows.map(r => `<span class="${my.champs.includes(cn(r[0])) ? 'gold' : ''}">${esc(cn(r[0]))} <span class="${avgCls(r[2])}">${r[2].toFixed(2)}</span></span>`).join('')}</div></div>`).join('')}</div>` : ''}
+    <div class="craft-list">${crafts.map(x => `<div class="card craft"><div class="craft-title">${itemIco(x.id)}<b>${esc(inm(x.id))}</b><span class="muted">${esc(partsTxt(x.id))}</span></div>
+      <div class="craft-champs">${x.rows.map(r => `<span class="${my.champs.includes(cn(r[0])) ? 'gold' : ''}">${champIco(r[0])}${esc(cn(r[0]))} <span class="${avgCls(r[2])}">${r[2].toFixed(2)}</span></span>`).join('')}</div></div>`).join('')}</div>` : ''}
   ${anything ? '<button type="button" class="jump" data-act="jump">↓ 看推薦</button>' : ''}`;
 }
 
@@ -532,13 +542,33 @@ $('#gate-form').addEventListener('submit', async e => {
     try { jwk = await unlockKey($('#pw').value, lock); }
     catch { $('#gate-msg').textContent = '密碼不對，請再試一次'; btn.disabled = false; return; }
     D = await openData(jwk);
-    (($('#remember').checked) ? localStorage : sessionStorage).setItem(KEY_STORE, JSON.stringify(jwk));
+    ($('#remember').checked ? localStorage : sessionStorage).setItem(KEY_STORE, JSON.stringify(jwk));
     start();
   } catch (err) {
     $('#gate-msg').textContent = `讀取資料失敗：${err.message}`;
     btn.disabled = false;
   }
 });
+
+// light / dark mode: 自動 follows the phone or computer setting
+const THEME_STORE = 'tftg.theme';
+const THEMES = [['auto', '◐ 自動'], ['light', '☀ 亮色'], ['dark', '☾ 暗色']];
+let theme = localStorage.getItem(THEME_STORE) || 'auto';
+const prefersLight = window.matchMedia('(prefers-color-scheme: light)');
+function applyTheme() {
+  const root = document.documentElement;
+  if (theme === 'auto') delete root.dataset.theme; else root.dataset.theme = theme;
+  $('#theme').textContent = (THEMES.find(t => t[0] === theme) || THEMES[0])[1];
+  const light = theme === 'light' || (theme === 'auto' && prefersLight.matches);
+  $('meta[name="theme-color"]').setAttribute('content', light ? '#f3f5f9' : '#0f1420');
+}
+$('#theme').addEventListener('click', () => {
+  theme = THEMES[(THEMES.findIndex(t => t[0] === theme) + 1) % THEMES.length][0];
+  localStorage.setItem(THEME_STORE, theme);
+  applyTheme();
+});
+prefersLight.addEventListener('change', applyTheme);
+applyTheme();
 
 $('#logout').addEventListener('click', () => {
   localStorage.removeItem(KEY_STORE);

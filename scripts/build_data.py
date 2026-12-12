@@ -7,6 +7,7 @@ error and writes nothing, so the website keeps showing the last good data.
 import datetime
 import html
 import json
+import os
 import pathlib
 import re
 import sys
@@ -17,7 +18,7 @@ from opgg import Opgg, OpggError  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "build" / "site_data.json"
-CDRAGON = "https://raw.communitydragon.org/latest/cdragon/tft/zh_tw.json"
+DDRAGON = "https://ddragon.leagueoflegends.com"
 
 # TFT uses a few champion keys that differ from League of Legends keys.
 LOL_KEY_ALIAS = {"Wukong": "MonkeyKing", "RenataGlasc": "Renata"}
@@ -51,75 +52,126 @@ def spaced(word):
 
 
 # ---------------------------------------------------------------------------
-# names
+# names and pictures
 # ---------------------------------------------------------------------------
+def get_json(url, timeout=90):
+    req = urllib.request.Request(url, headers={"User-Agent": "lab-tft-guide/1.0"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+
+def fetch_ddragon():
+    """Riot's official static data: zh_TW names, champion costs and pictures."""
+    try:
+        version = get_json(f"{DDRAGON}/api/versions.json")[0]
+        dd = {"version": version, "img": f"{DDRAGON}/cdn/{version}/img/"}
+        for kind in ("champion", "item", "trait", "augments"):
+            dd[kind] = get_json(f"{DDRAGON}/cdn/{version}/data/zh_TW/tft-{kind}.json")["data"]
+        return dd
+    except Exception as exc:  # optional: names fall back to OP.GG / LoL names, no pictures
+        log("Data Dragon not available:", exc)
+        return None
+
+
+def norm(api):
+    """DA_Seraphine19_Indie and DA_SeraphineIndie19 -> seraphineindie (OP.GG uses both)."""
+    return strip_set(api).replace("_", "").lower()
+
+
 class Names:
-    def __init__(self, lol_rows, items_zh, cdragon):
+    def __init__(self, lol_rows, items_zh, dd):
         self.lol = {k: n for _, k, n in lol_rows}
         self.items = {i["apiName"]: i for i in items_zh}
-        self.cd_champ, self.cd_trait, self.cd_item = {}, {}, {}
-        if cdragon:
-            for s in cdragon.get("setData", []):
-                for c in s.get("champions", []):
-                    if c.get("name"):
-                        self.cd_champ.setdefault(strip_set(c["apiName"]), c["name"])
-                for t in s.get("traits", []):
-                    if t.get("name"):
-                        self.cd_trait.setdefault(strip_set(t["apiName"]), t["name"])
-            for i in cdragon.get("items", []):
-                if i.get("name"):
-                    self.cd_item[i["apiName"]] = i["name"]
-        # trait names from emblem / quest items: "古典樂徽章" -> 古典樂
-        self.trait_zh = {}
+        self.dd = dd or {"champion": {}, "item": {}, "trait": {}, "augments": {}, "img": ""}
+        self.dd_champ_norm = {norm(k): v for k, v in self.dd["champion"].items()}
+        # trait labels, official names first, then emblem items ("古典樂徽章" -> 古典樂)
+        self.trait_label = {norm(k): v["name"] for k, v in self.dd["trait"].items() if v.get("name")}
         for api, it in self.items.items():
-            name = it.get("name") or ""
             m = re.match(r"^(?:DA_|TFT\d*_)([A-Za-z]+)\d*_(Emblem|PrismaticQuestItem)$", api)
-            if m:
-                label = re.sub(r"(徽章|稜鏡任務)$", "", name).strip()
-                if label:
-                    # keys differ in case between items and traits (IllBeats / Illbeats)
-                    self.trait_zh.setdefault(m.group(1).lower(), label)
+            label = re.sub(r"(徽章|稜鏡任務)$", "", it.get("name") or "").strip()
+            if m and label:
+                self.trait_label.setdefault(m.group(1).lower(), label)
 
+    # -- pictures ----------------------------------------------------------
+    def _img(self, entry, key="full"):
+        if not entry or not self.dd.get("img"):
+            return None
+        im = entry.get("image") or {}
+        name = im.get(key) or im.get("full")
+        return f"{self.dd['img']}{im.get('group', '')}/{name}" if name else None
+
+    def dd_champ(self, api):
+        return self.dd["champion"].get(api) or self.dd_champ_norm.get(norm(api))
+
+    def champ_info(self, api):
+        c = self.dd_champ(api)
+        return {"cost": c.get("tier") if c else None, "img": self._img(c, "icon")}
+
+    def item_img(self, api):
+        return self._img(self.dd["item"].get(api))
+
+    def augment_img(self, api):
+        return self._img(self.dd["augments"].get(api))
+
+    # -- names -------------------------------------------------------------
     def trait(self, api):
+        t = self.dd["trait"].get(api)
+        if t and t.get("name"):
+            return t["name"]
         key = strip_set(api)
         m = re.match(r"^([A-Za-z]+)_(\w*?)(Unique)?Trait$", key)
-        if m:  # one champion's own trait, e.g. Garen_UniqueTrait, Seraphine_IndieTrait
+        if m:  # one champion's own trait, e.g. Garen_UniqueTrait
             extra = f" {m.group(2)}" if m.group(2) else ""
-            return f"{self.champion(m.group(1))}{extra}（專屬）"
-        return self.trait_zh.get(key.lower()) or self.cd_trait.get(key) or spaced(key)
+            return f"{self._base_champion(m.group(1))}{extra}（專屬）"
+        return self.trait_label.get(norm(api)) or spaced(key)
 
-    def champion(self, api):
-        key = strip_set(api)
-        main, _, variant = key.partition("_")
-        name = self.lol.get(LOL_KEY_ALIAS.get(main, main)) or self.cd_champ.get(main)
+    def _variant_label(self, variant):
+        v = variant.lower()
+        for k, label in self.trait_label.items():
+            if k == v or k.endswith(v + "trait"):
+                return label
+        return spaced(variant)
+
+    def _base_champion(self, api):
+        c = self.dd_champ(api)
+        if c and c.get("name"):
+            return c["name"]
+        main = strip_set(api).partition("_")[0]
+        name = self.lol.get(LOL_KEY_ALIAS.get(main, main))
         if not name:
-            # e.g. AkaliKDA -> Akali + KDA
-            for lol_key in sorted(self.lol, key=len, reverse=True):
-                if len(lol_key) >= 4 and main.startswith(lol_key) and main != lol_key:
-                    name, variant = self.lol[lol_key], main[len(lol_key):]
-                    break
-        if not name:
-            return spaced(main)
-        if variant:
-            name += f"（{self.trait_zh.get(variant.lower()) or spaced(variant)}）"
-        return name
+            for lol_key in sorted(self.lol, key=len, reverse=True):  # AkaliKDA -> Akali
+                if len(lol_key) >= 4 and main.startswith(lol_key):
+                    return self.lol[lol_key]
+        return name or spaced(main)
+
+    def champions(self, ids):
+        """Names for all ids. Different units sharing one name (K/DA Akali, True Damage Akali)
+        get their version added: 阿卡莉（K/DA）."""
+        names = {i: self._base_champion(i) for i in ids}
+        groups = {}
+        for i in ids:
+            groups.setdefault(names[i], []).append(i)
+        for group in groups.values():
+            keys = {norm(i) for i in group}
+            if len(keys) < 2:
+                continue
+            lol_prefix = [k.lower() for k in self.lol if all(x.startswith(k.lower()) for x in keys)]
+            prefix = max(lol_prefix, key=len) if lol_prefix else os.path.commonprefix(sorted(keys))
+            for i in group:
+                original = strip_set(i).replace("_", "")
+                variant = original[len(prefix):]
+                if variant:
+                    names[i] = f"{names[i]}（{self._variant_label(variant)}）"
+        return names
 
     def item(self, api):
+        d = self.dd["item"].get(api)
+        if d and d.get("name"):
+            return d["name"]
         it = self.items.get(api)
         if it and it.get("name"):
             return it["name"]
-        return self.cd_item.get(api) or spaced(strip_set(api))
-
-
-# ---------------------------------------------------------------------------
-def fetch_cdragon():
-    try:
-        req = urllib.request.Request(CDRAGON, headers={"User-Agent": "lab-tft-guide/1.0"})
-        with urllib.request.urlopen(req, timeout=180) as r:
-            return json.loads(r.read().decode("utf-8"))
-    except Exception as exc:  # optional source, names fall back to English
-        log("CommunityDragon not available:", exc)
-        return None
+        return spaced(strip_set(api))
 
 
 def pct(x):
@@ -154,8 +206,8 @@ def main():
     items_raw = op.call("tft_list_item_combinations", lang="zh_TW")
     aug_raw = op.call("tft_list_augments", lang="zh_TW")
     lol = op.read_resource("file:///lol/champion_metadata/zh_TW")["rows"]
-    cdragon = fetch_cdragon()
-    names = Names(lol, items_raw["data"], cdragon)
+    dd = fetch_ddragon()
+    names = Names(lol, items_raw["data"], dd)
     log(f"decks {len(decks['data'])}, items {len(items_raw['data'])}, augments {len(aug_raw['rows'])}")
 
     used_champs, used_items, used_traits = set(), set(), set()
@@ -275,17 +327,20 @@ def main():
         if api in used_items or it.get("category") in ITEM_CATEGORIES_FOR_LOOKUP:
             recipe = it.get("composition") or []
             parts = [comp_id_by_name.get(p) for p in recipe]
-            items_out[api] = {"name": names.item(api), "cat": it.get("category"),
+            items_out[api] = {"name": names.item(api), "cat": it.get("category"), "img": names.item_img(api),
                               "desc": clean_text(it.get("desc")), "recipe": recipe,
                               # component ids, only when the item can be built from two components
                               "parts": parts if len(parts) == 2 and all(parts) else []}
     for api in used_items:
-        items_out.setdefault(api, {"name": names.item(api), "cat": None, "desc": "", "recipe": [], "parts": []})
+        items_out.setdefault(api, {"name": names.item(api), "cat": None, "img": names.item_img(api),
+                                   "desc": "", "recipe": [], "parts": []})
     for it in components:
-        items_out[it["apiName"]] = {"name": it["name"], "cat": "component", "desc": clean_text(it.get("desc")),
-                                    "recipe": [], "parts": []}
+        items_out[it["apiName"]] = {"name": names.item(it["apiName"]), "cat": "component",
+                                    "img": names.item_img(it["apiName"]),
+                                    "desc": clean_text(it.get("desc")), "recipe": [], "parts": []}
 
-    champ_names = {cid: names.champion(cid) for cid in used_champs}
+    champ_names = names.champions(sorted(used_champs))
+    champ_info = {cid: names.champ_info(cid) for cid in used_champs}
     for cid, ch in champions.items():
         ch["name"] = champ_names[cid]
     trait_names = {t: names.trait(t) for t in used_traits}
@@ -297,7 +352,8 @@ def main():
         if not a.get("name"):
             continue
         augments.append({"id": a["apiName"], "name": a["name"], "tier": a.get("tier"),
-                         "desc": clean_text(a.get("desc")), "img": a.get("imageUrl"), "stats": None})
+                         "desc": clean_text(a.get("desc")),
+                         "img": names.augment_img(a["apiName"]) or a.get("imageUrl"), "stats": None})
     tier_order = {"prism": 0, "gold": 1, "silver": 2}
     augments.sort(key=lambda a: (tier_order.get(a["tier"], 9), a["name"]))
 
@@ -310,10 +366,12 @@ def main():
             "statTime": meta.get("gameStatDateTime"),
             "fetched": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
             "failed": failed,
+            "ddragon": dd["version"] if dd else None,
         },
         "comps": comps,
         "champions": champions,
         "champNames": champ_names,
+        "champInfo": champ_info,
         "items": items_out,
         "components": [it["apiName"] for it in components],
         "itemBest": item_best,

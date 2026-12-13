@@ -10,7 +10,7 @@
 目前推薦只能從 OP.GG 公開的強勢陣容（約 10 套）裡挑；之後改用 Riot 對戰紀錄自己建陣容資料庫，可選陣容會變多。
 
 ## 資料怎麼來
-- 每天台灣時間早上 7 點，GitHub Actions 執行 `scripts/build_data.py`，
+- 每天台灣時間早上 6 點多，GitHub Actions 執行 `scripts/build_data.py`，
   從 OP.GG 官方開放給應用程式的資料接口（`https://mcp-api.op.gg/mcp`）抓陣容、出裝統計、海克斯名稱與說明。
   沒有爬 OP.GG 網頁（OP.GG 使用條款禁止）。
 - 資料看起來異常（陣容少於 3 套或英雄少於 20 隻）時不更新，網站維持前一天的內容。

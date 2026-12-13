@@ -1,0 +1,8 @@
+{
+  "name": "tft-guide-preview-test",
+  "private": true,
+  "description": "Clicks through the site in a simulated phone and saves screenshots",
+  "dependencies": {
+    "playwright-core": "^1.66.0"
+  }
+}

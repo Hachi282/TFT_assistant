@@ -28,3 +28,11 @@ python -m venv .venv && .venv/Scripts/pip install -r requirements.txt
 .venv/Scripts/python scripts/seal.py
 python -m http.server 8000 --directory docs   # 打開 http://localhost:8000
 ```
+
+## 模擬手機測試
+`tests/preview.js` 會用 Chrome 模擬手機把整個網站點過一遍（密碼、推薦、陣容、裝備、海克斯、亮暗色），截圖存到 `build/shots`。
+```
+cd tests && npm install
+SITE_PASSWORD=實驗室密碼 node preview.js https://hachi282.github.io/TFT_assistant/
+```
+密碼只在執行時輸入，不寫進任何檔案（這個 repo 是公開的）。

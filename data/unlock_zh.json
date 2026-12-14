@@ -1,0 +1,134 @@
+{
+ "_note": "解鎖條件的中文翻譯。key = Wiki 英雄名；src = 翻譯時的 Wiki 原文。原文變了就改顯示英文，直到這裡更新。",
+ "set": 19,
+ "unlock": {
+  "Akali": {
+   "src": "{{sbc|Field in combat:}} 12 unique star levels of {{TFTt|K/DA|set=19}} without True Damage Akali unlocked.",
+   "zh": "【戰鬥時在場上】「K/DA」英雄的不重複星級合計 12（且尚未解鎖 True Damage 阿卡莉）"
+  },
+  "Akali True Damage": {
+   "src": "Earn 320 {{TFTt|True Damage|set=19}} Bling without K/DA Akali unlocked.",
+   "zh": "累積獲得 320 點「True Damage」Bling（且尚未解鎖 K/DA 阿卡莉）"
+  },
+  "Alistar": {
+   "src": "{{sbc|Field in combat:}} Level 7 + A {{TFTi|Chain Vest}} equipped to a Caster or Marksman.",
+   "zh": "【戰鬥時在場上】等級 7 以上 ＋ 一名法師或射手裝備鎖子甲"
+  },
+  "Alune": {
+   "src": "{{sbc|Field in combat:}} Level 7 + 4 unique {{TFTt|HEARTSTEEL|set=19}} or {{TFTt|Prodigy|set=19}} champions.",
+   "zh": "【戰鬥時在場上】等級 7 以上 ＋ 4 名不同的「心鋼之聲」或「不世之才」英雄"
+  },
+  "Aphelios": {
+   "src": "{{sbc|Field in combat:}} {{sl|2}}2-star {{TFTc|Alune|set=19}} or {{TFTc|Yone|set=19}}.",
+   "zh": "【戰鬥時在場上】2 星「亞盧妮」或「犽凝」"
+  },
+  "Ashe": {
+   "src": "{{sbc|Field in combat:}} A {{TFTt|Beach Pop|set=19}} champion with 2 items.",
+   "zh": "【戰鬥時在場上】一名帶 2 件裝備的「海灘流行樂」英雄"
+  },
+  "Baron Nashor": {
+   "src": "Collect all 5 members of Baron's ensemble.<br>Deal 60000 damage with your strongest {{TFTc|Malzahar|set=19}}.",
+   "zh": "集齊巴龍樂團的全部 5 名成員\n用你最強的「馬爾札哈」造成 60000 點傷害"
+  },
+  "Evelynn": {
+   "src": "{{sbc|Field in combat:}} 3 unique {{TFTt|K/DA|set=19}} or {{TFTt|Renegade|set=19}} champions.",
+   "zh": "【戰鬥時在場上】3 名不同的「K/DA」或「叛徒」英雄"
+  },
+  "Gwen": {
+   "src": "{{TFTt|Ionic Spark|set=19}} fans cheer 250 times.",
+   "zh": "「Ionic Spark」粉絲歡呼 250 次"
+  },
+  "Janna": {
+   "src": "Earn 25 interest while fielding {{TFTc|Xayah|set=19}}.",
+   "zh": "場上有「剎雅」時，累積獲得 25 利息"
+  },
+  "Jinx": {
+   "src": "{{sbc|Field in combat:}} Level 7 + An {{TFTt|Ionic Spark|set=19}} or {{TFTt|Hitmaker|set=19}} champion with 3 items.",
+   "zh": "【戰鬥時在場上】等級 7 以上 ＋ 一名帶 3 件裝備的「Ionic Spark」或「金曲製造機」英雄"
+  },
+  "Kayle": {
+   "src": "{{sbc|Field in combat:}} Level 7 + 4 unique {{TFTt|Pentakill|set=19}} or {{TFTt|Swiftstriker|set=19}} champions.",
+   "zh": "【戰鬥時在場上】等級 7 以上 ＋ 4 名不同的「殺五社」或「迅捷先鋒」英雄"
+  },
+  "Kobuko": {
+   "src": "{{sbc|Field in combat:}} {{sl|2}}2-Star {{TFTc|Ziggs|set=19}} with 1 item.",
+   "zh": "【戰鬥時在場上】帶 1 件裝備的 2 星「希格斯」"
+  },
+  "Lee Sin": {
+   "src": "Deal 40 player damage while fielding {{TFTc|Xayah|set=19}}.",
+   "zh": "場上有「剎雅」時，對玩家造成 40 點傷害"
+  },
+  "Lulu": {
+   "src": "Have your {{TFTt|Hyperpop|set=19}} champions cast 10 times with the trait active.",
+   "zh": "羈絆啟動時，讓「超流行」英雄施放技能 10 次"
+  },
+  "Mordekaiser": {
+   "src": "{{sbc|Field in combat:}} 9 unique star levels of {{TFTt|Pentakill|set=19}}.",
+   "zh": "【戰鬥時在場上】「殺五社」英雄的不重複星級合計 9"
+  },
+  "Pyke": {
+   "src": "Level 7 + Have {{g|85}} or more at the end of combat.",
+   "zh": "等級 7 以上 ＋ 戰鬥結束時擁有 85 以上（Wiki 原文沒寫是什麼的數量）"
+  },
+  "Rakan": {
+   "src": "Win 4 combats in a row at Level 8+<br>Lose 3 combats in a row at Level 8+",
+   "zh": "等級 8 以上連勝 4 場\n等級 8 以上連敗 3 場"
+  },
+  "Samira": {
+   "src": "{{sbc|Field in combat:}} A {{TFTt|Classical|set=19}}, {{TFTt|Renegade|set=19}}, or {{TFTt|Trickshot|set=19}} champion with 2 items.",
+   "zh": "【戰鬥時在場上】一名帶 2 件裝備的「古典樂」、「叛徒」或「炫技射手」英雄"
+  },
+  "Seraphine": {
+   "src": "{{tiptft|Reroll}} 4 times before Stage 2 Carousel.",
+   "zh": "在第 2 階段選秀前刷新商店 4 次"
+  },
+  "Smeech": {
+   "src": "{{sbc|Field in combat:}} Level 9 + 9 or more non-unique traits.",
+   "zh": "【戰鬥時在場上】等級 9 以上 ＋ 啟動 9 個以上非專屬羈絆"
+  },
+  "Sona": {
+   "src": "Level 10 + {{TFTt|Collab|set=19}} champions are inspired 20 times during player combat.",
+   "zh": "等級 10 以上 ＋「合作」英雄在玩家對戰中被激勵 20 次"
+  },
+  "Taliyah": {
+   "src": "{{sbc|Field in combat:}} A champion of each cost starts in a {{TFTt|Beach Pop|set=19}} hex.",
+   "zh": "【戰鬥時在場上】每種費用各有一名英雄從「海灘流行樂」格子開戰"
+  },
+  "Teemo": {
+   "src": "Collect 900 {{TFTt|Hyperpop|set=19}} Hype.",
+   "zh": "累積 900 點「超流行」熱度（Hype）"
+  },
+  "Thresh": {
+   "src": "Enemies spend 275 seconds '''Captivated''' by {{TFTt|Classical|set=19}}.",
+   "zh": "敵人被「古典樂」迷惑累計 275 秒"
+  },
+  "Tibbers": {
+   "src": "{{sbc|Field in combat:}} {{sl|2}}2-star {{TFTc|Annie|set=19}} holding 1 item.",
+   "zh": "【戰鬥時在場上】帶 1 件裝備的 2 星「安妮」"
+  },
+  "Tristana": {
+   "src": "Get 5 kills with {{TFTt|Hyperpop|set=19}} active.",
+   "zh": "「超流行」啟動時擊殺 5 次"
+  },
+  "Vayne": {
+   "src": "{{sbc|Field in combat:}} Level 7 + 5 unique star levels of {{TFTt|Rock|set=19}} or {{TFTt|Trickshot|set=19}}.",
+   "zh": "【戰鬥時在場上】等級 7 以上 ＋「搖滾樂」或「炫技射手」英雄的不重複星級合計 5"
+  },
+  "Vladimir": {
+   "src": "{{sbc|Field in combat:}} Level 8 + Only 1 champion in the 2 front rows of the battlefield.",
+   "zh": "【戰鬥時在場上】等級 8 以上 ＋ 前兩排只有 1 名英雄"
+  },
+  "Wukong": {
+   "src": "Allies deal 25000 damage while fielding {{TFTc|Xayah|set=19}}.",
+   "zh": "場上有「剎雅」時，友軍累計造成 25000 點傷害"
+  },
+  "Yasuo": {
+   "src": "{{sbc|Field in combat:}} Level 7 + 6 unique star levels of {{TFTt|True Damage|set=19}} or {{TFTt|Slayer|set=19}} champions.",
+   "zh": "【戰鬥時在場上】等級 7 以上 ＋「True Damage」或「殺戮者」英雄的不重複星級合計 6"
+  },
+  "Zac": {
+   "src": "{{sbc|Field in combat:}} Level 7 + 5 unique {{TFTt|Beach Pop|set=19}} or {{TFTt|Juggernaut|set=19}} champions.",
+   "zh": "【戰鬥時在場上】等級 7 以上 ＋ 5 名不同的「海灘流行樂」或「重裝戰士」英雄"
+  }
+ }
+}

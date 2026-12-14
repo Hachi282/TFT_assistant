@@ -1,0 +1,1394 @@
+{
+ "set": 19,
+ "updated": "2026-12-09T13:42:18Z",
+ "units": {
+  "Ahri": {
+   "tier": 4,
+   "origin": [
+    "K/DA"
+   ],
+   "class": [
+    "Choreographer"
+   ],
+   "role": "Magic Caster",
+   "unlockable": null
+  },
+  "Akali": {
+   "tier": 5,
+   "origin": [
+    "K/DA"
+   ],
+   "class": [
+    ""
+   ],
+   "role": "Attack Assassin",
+   "unlockable": "{{sbc|Field in combat:}} 12 unique star levels of {{TFTt|K/DA|set=19}} without True Damage Akali unlocked."
+  },
+  "Akali True Damage": {
+   "tier": 5,
+   "origin": [
+    "True Damage"
+   ],
+   "class": [
+    "Freestyle"
+   ],
+   "role": "Magic Fighter",
+   "unlockable": "Earn 320 {{TFTt|True Damage|set=19}} Bling without K/DA Akali unlocked."
+  },
+  "Alistar": {
+   "tier": 4,
+   "origin": [
+    "Country"
+   ],
+   "class": [
+    ""
+   ],
+   "role": "Magic Tank",
+   "unlockable": "{{sbc|Field in combat:}} Level 7 + A {{TFTi|Chain Vest}} equipped to a Caster or Marksman."
+  },
+  "Alune": {
+   "tier": 4,
+   "origin": [
+    "HEARTSTEEL"
+   ],
+   "class": [
+    "Manager",
+    "Prodigy"
+   ],
+   "role": "Magic Caster",
+   "unlockable": "{{sbc|Field in combat:}} Level 7 + 4 unique {{TFTt|HEARTSTEEL|set=19}} or {{TFTt|Prodigy|set=19}} champions."
+  },
+  "Amumu": {
+   "tier": 3,
+   "origin": [
+    "Emo"
+   ],
+   "class": [
+    ""
+   ],
+   "role": "Magic Tank",
+   "unlockable": null
+  },
+  "Annie": {
+   "tier": 2,
+   "origin": [
+    "Ionic Spark"
+   ],
+   "class": [
+    "Arcanist",
+    "Juggernaut"
+   ],
+   "role": "Magic Tank",
+   "unlockable": null
+  },
+  "Aphelios": {
+   "tier": 5,
+   "origin": [
+    "HEARTSTEEL"
+   ],
+   "class": [
+    ""
+   ],
+   "role": "Attack Marksman",
+   "unlockable": "{{sbc|Field in combat:}} {{sl|2}}2-star {{TFTc|Alune|set=19}} or {{TFTc|Yone|set=19}}."
+  },
+  "Ashe": {
+   "tier": 2,
+   "origin": [
+    "Beach Pop"
+   ],
+   "class": [
+    "Swiftstriker"
+   ],
+   "role": "Attack Marksman",
+   "unlockable": "{{sbc|Field in combat:}} A {{TFTt|Beach Pop|set=19}} champion with 2 items."
+  },
+  "Aurora": {
+   "tier": 4,
+   "origin": [
+    "Ionic Spark"
+   ],
+   "class": [
+    "Renegade"
+   ],
+   "role": "Magic Caster",
+   "unlockable": null
+  },
+  "Bard": {
+   "tier": 3,
+   "origin": [
+    "Jazz"
+   ],
+   "class": [
+    "Swiftstriker"
+   ],
+   "role": "Magic Marksman",
+   "unlockable": null
+  },
+  "Baron Nashor": {
+   "tier": 6,
+   "origin": [
+    "One Monster Band"
+   ],
+   "class": [
+    ""
+   ],
+   "role": "Attack Fighter",
+   "unlockable": "Collect all 5 members of Baron's ensemble.<br>Deal 60000 damage with your strongest {{TFTc|Malzahar|set=19}}."
+  },
+  "Braum": {
+   "tier": 3,
+   "origin": [
+    "ILLBEATS"
+   ],
+   "class": [
+    "Juggernaut"
+   ],
+   "role": "Magic Tank",
+   "unlockable": null
+  },
+  "Briar": {
+   "tier": 3,
+   "origin": [
+    "Ionic Spark"
+   ],
+   "class": [
+    "Slayer"
+   ],
+   "role": "Attack Assassin",
+   "unlockable": null
+  },
+  "Camille": {
+   "tier": 2,
+   "origin": [
+    "Rock"
+   ],
+   "class": [
+    "Slayer"
+   ],
+   "role": "Attack Fighter",
+   "unlockable": null
+  },
+  "Dr. Mundo": {
+   "tier": 5,
+   "origin": [
+    "Record Mogul"
+   ],
+   "class": [
+    "Manager"
+   ],
+   "role": "Magic Tank",
+   "unlockable": null
+  },
+  "Draven": {
+   "tier": 3,
+   "origin": [
+    "ILLBEATS"
+   ],
+   "class": [
+    "Trickshot"
+   ],
+   "role": "Attack Caster",
+   "unlockable": null
+  },
+  "Ekko": {
+   "tier": 3,
+   "origin": [
+    "True Damage"
+   ],
+   "class": [
+    "Juggernaut",
+    "Prodigy"
+   ],
+   "role": "Magic Tank",
+   "unlockable": null
+  },
+  "Elise": {
+   "tier": 1,
+   "origin": [
+    "Ionic Spark"
+   ],
+   "class": [
+    "Frontman"
+   ],
+   "role": "Magic Tank",
+   "unlockable": null
+  },
+  "Evelynn": {
+   "tier": 3,
+   "origin": [
+    "K/DA"
+   ],
+   "class": [
+    "Renegade"
+   ],
+   "role": "Magic Fighter",
+   "unlockable": "{{sbc|Field in combat:}} 3 unique {{TFTt|K/DA|set=19}} or {{TFTt|Renegade|set=19}} champions."
+  },
+  "Ezreal": {
+   "tier": 2,
+   "origin": [
+    "HEARTSTEEL"
+   ],
+   "class": [
+    "Encore"
+   ],
+   "role": "Attack Caster",
+   "unlockable": null
+  },
+  "Galio": {
+   "tier": 3,
+   "origin": [
+    "Jazz"
+   ],
+   "class": [
+    "Frontman"
+   ],
+   "role": "Magic Tank",
+   "unlockable": null
+  },
+  "Garen": {
+   "tier": 4,
+   "origin": [
+    "Synthwave"
+   ],
+   "class": [
+    "Choreographer"
+   ],
+   "role": "Attack Tank",
+   "unlockable": null
+  },
+  "Gnar": {
+   "tier": 1,
+   "origin": [
+    "Pentakill"
+   ],
+   "class": [
+    "Trickshot"
+   ],
+   "role": "Hybrid Specialist",
+   "unlockable": null
+  },
+  "Gragas": {
+   "tier": 2,
+   "origin": [
+    "K/DA"
+   ],
+   "class": [
+    "Juggernaut"
+   ],
+   "role": "Magic Tank",
+   "unlockable": null
+  },
+  "Graves": {
+   "tier": 4,
+   "origin": [
+    "Beach Pop"
+   ],
+   "class": [
+    "Renegade"
+   ],
+   "role": "Attack Fighter",
+   "unlockable": null
+  },
+  "Gwen": {
+   "tier": 5,
+   "origin": [
+    "Ionic Spark"
+   ],
+   "class": [
+    "Melodic Heart"
+   ],
+   "role": "Magic Fighter",
+   "unlockable": "{{TFTt|Ionic Spark|set=19}} fans cheer 250 times."
+  },
+  "Illaoi": {
+   "tier": 2,
+   "origin": [
+    "ILLBEATS"
+   ],
+   "class": [
+    "Frontman"
+   ],
+   "role": "Magic Tank",
+   "unlockable": null
+  },
+  "Janna": {
+   "tier": 5,
+   "origin": [
+    "Gu Feng"
+   ],
+   "class": [
+    "Prodigy",
+    "Windblessed"
+   ],
+   "role": "Magic Caster",
+   "unlockable": "Earn 25 interest while fielding {{TFTc|Xayah|set=19}}."
+  },
+  "Jax": {
+   "tier": 2,
+   "origin": [
+    "EDM"
+   ],
+   "class": [
+    "Bodyguard",
+    "Swiftstriker"
+   ],
+   "role": "Magic Fighter",
+   "unlockable": null
+  },
+  "Jhin": {
+   "tier": 4,
+   "origin": [
+    "Classical"
+   ],
+   "class": [
+    "Encore"
+   ],
+   "role": "Attack Specialist",
+   "unlockable": null
+  },
+  "Jinx": {
+   "tier": 4,
+   "origin": [
+    "Ionic Spark"
+   ],
+   "class": [
+    "Hitmaker"
+   ],
+   "role": "Attack Marksman",
+   "unlockable": "{{sbc|Field in combat:}} Level 7 + An {{TFTt|Ionic Spark|set=19}} or {{TFTt|Hitmaker|set=19}} champion with 3 items."
+  },
+  "Kai'Sa": {
+   "tier": 3,
+   "origin": [
+    "K/DA"
+   ],
+   "class": [
+    "Trickshot"
+   ],
+   "role": "Attack Marksman",
+   "unlockable": null
+  },
+  "Karthus": {
+   "tier": 2,
+   "origin": [
+    "Pentakill"
+   ],
+   "class": [
+    "Arcanist"
+   ],
+   "role": "Magic Caster",
+   "unlockable": null
+  },
+  "Katarina": {
+   "tier": 1,
+   "origin": [
+    "Classical"
+   ],
+   "class": [
+    "Slayer"
+   ],
+   "role": "Magic Fighter",
+   "unlockable": null
+  },
+  "Kayle": {
+   "tier": 4,
+   "origin": [
+    "Pentakill"
+   ],
+   "class": [
+    "Swiftstriker"
+   ],
+   "role": "Magic Marksman",
+   "unlockable": "{{sbc|Field in combat:}} Level 7 + 4 unique {{TFTt|Pentakill|set=19}} or {{TFTt|Swiftstriker|set=19}} champions."
+  },
+  "Kayn": {
+   "tier": 1,
+   "origin": [
+    "HEARTSTEEL"
+   ],
+   "class": [
+    "Slayer"
+   ],
+   "role": "Attack Fighter",
+   "unlockable": null
+  },
+  "Kennen": {
+   "tier": 1,
+   "origin": [
+    "True Damage"
+   ],
+   "class": [
+    "Bodyguard"
+   ],
+   "role": "Magic Tank",
+   "unlockable": null
+  },
+  "Kobuko": {
+   "tier": 1,
+   "origin": [
+    "Hyperpop"
+   ],
+   "class": [
+    "Frontman"
+   ],
+   "role": "Magic Tank",
+   "unlockable": "{{sbc|Field in combat:}} {{sl|2}}2-Star {{TFTc|Ziggs|set=19}} with 1 item."
+  },
+  "K'Sante": {
+   "tier": 3,
+   "origin": [
+    "HEARTSTEEL"
+   ],
+   "class": [
+    "Bodyguard"
+   ],
+   "role": "Attack Tank",
+   "unlockable": null
+  },
+  "Lee Sin": {
+   "tier": 5,
+   "origin": [
+    "Gu Feng"
+   ],
+   "class": [
+    ""
+   ],
+   "role": "Attack Fighter",
+   "unlockable": "Deal 40 player damage while fielding {{TFTc|Xayah|set=19}}."
+  },
+  "Leona": {
+   "tier": 4,
+   "origin": [
+    "K/DA"
+   ],
+   "class": [
+    "Bodyguard",
+    "Manager"
+   ],
+   "role": "Magic Tank",
+   "unlockable": null
+  },
+  "Lillia": {
+   "tier": 1,
+   "origin": [
+    "K/DA"
+   ],
+   "class": [
+    "Bodyguard"
+   ],
+   "role": "Magic Tank",
+   "unlockable": null
+  },
+  "Locke": {
+   "tier": 4,
+   "origin": [
+    "Rock"
+   ],
+   "class": [
+    "Swiftstriker"
+   ],
+   "role": "Magic Assassin",
+   "unlockable": null
+  },
+  "Lucian": {
+   "tier": 2,
+   "origin": [
+    "Jazz"
+   ],
+   "class": [
+    "Hitmaker",
+    "Encore"
+   ],
+   "role": "Attack Caster",
+   "unlockable": null
+  },
+  "Lulu": {
+   "tier": 2,
+   "origin": [
+    "Hyperpop"
+   ],
+   "class": [
+    "Choreographer"
+   ],
+   "role": "Magic Caster",
+   "unlockable": "Have your {{TFTt|Hyperpop|set=19}} champions cast 10 times with the trait active."
+  },
+  "Lux": {
+   "tier": 2,
+   "origin": [
+    "Ionic Spark"
+   ],
+   "class": [
+    "Prodigy"
+   ],
+   "role": "Magic Caster",
+   "unlockable": null
+  },
+  "Malzahar": {
+   "tier": 3,
+   "origin": [
+    "Composer"
+   ],
+   "class": [
+    "Prodigy"
+   ],
+   "role": "Magic Caster",
+   "unlockable": null
+  },
+  "Mel": {
+   "tier": 4,
+   "origin": [
+    "R&B"
+   ],
+   "class": [
+    "Arcanist"
+   ],
+   "role": "Magic Caster",
+   "unlockable": null
+  },
+  "Miss Fortune": {
+   "tier": 5,
+   "origin": [
+    "8-Bit"
+   ],
+   "class": [
+    "Hitmaker"
+   ],
+   "role": "Attack Caster",
+   "unlockable": null
+  },
+  "Mordekaiser": {
+   "tier": 5,
+   "origin": [
+    "Pentakill"
+   ],
+   "class": [
+    ""
+   ],
+   "role": "Magic Fighter",
+   "unlockable": "{{sbc|Field in combat:}} 9 unique star levels of {{TFTt|Pentakill|set=19}}."
+  },
+  "Nasus": {
+   "tier": 2,
+   "origin": [
+    "Classical"
+   ],
+   "class": [
+    "Bodyguard"
+   ],
+   "role": "Magic Tank",
+   "unlockable": null
+  },
+  "Neeko": {
+   "tier": 1,
+   "origin": [
+    "K/DA"
+   ],
+   "class": [
+    "Encore",
+    "Prodigy"
+   ],
+   "role": "Magic Caster",
+   "unlockable": null
+  },
+  "Nidalee": {
+   "tier": 5,
+   "origin": [
+    "Mariachi"
+   ],
+   "class": [
+    "Choreographer"
+   ],
+   "role": "Magic Fighter",
+   "unlockable": null
+  },
+  "Nunu & Willump": {
+   "tier": 5,
+   "origin": [
+    "Disco"
+   ],
+   "class": [
+    "Frontman"
+   ],
+   "role": "Magic Specialist",
+   "unlockable": null
+  },
+  "Olaf": {
+   "tier": 1,
+   "origin": [
+    "Pentakill",
+    "Rock"
+   ],
+   "class": [
+    "Juggernaut"
+   ],
+   "role": "Attack Tank",
+   "unlockable": null
+  },
+  "Pyke": {
+   "tier": 5,
+   "origin": [
+    "Rock"
+   ],
+   "class": [
+    "Renegade"
+   ],
+   "role": "Attack Fighter",
+   "unlockable": "Level 7 + Have {{g|85}} or more at the end of combat."
+  },
+  "Qiyana": {
+   "tier": 2,
+   "origin": [
+    "True Damage"
+   ],
+   "class": [
+    "Renegade"
+   ],
+   "role": "Attack Fighter",
+   "unlockable": null
+  },
+  "Rakan": {
+   "tier": 6,
+   "origin": [
+    "Boy Band"
+   ],
+   "class": [
+    "Choreographer"
+   ],
+   "role": "Magic Assassin",
+   "unlockable": "Win 4 combats in a row at Level 8+<br>Lose 3 combats in a row at Level 8+"
+  },
+  "Rell": {
+   "tier": 5,
+   "origin": [
+    "R&B"
+   ],
+   "class": [
+    "Beat Master"
+   ],
+   "role": "Magic Tank",
+   "unlockable": null
+  },
+  "Renata Glasc": {
+   "tier": 2,
+   "origin": [
+    "Classical"
+   ],
+   "class": [
+    "Choreographer"
+   ],
+   "role": "Magic Caster",
+   "unlockable": null
+  },
+  "Renekton": {
+   "tier": 2,
+   "origin": [
+    "Beach Pop"
+   ],
+   "class": [
+    "Frontman"
+   ],
+   "role": "Attack Tank",
+   "unlockable": null
+  },
+  "Samira": {
+   "tier": 2,
+   "origin": [
+    "Classical"
+   ],
+   "class": [
+    "Renegade",
+    "Trickshot"
+   ],
+   "role": "Attack Caster",
+   "unlockable": "{{sbc|Field in combat:}} A {{TFTt|Classical|set=19}}, {{TFTt|Renegade|set=19}}, or {{TFTt|Trickshot|set=19}} champion with 2 items."
+  },
+  "Senna": {
+   "tier": 3,
+   "origin": [
+    "True Damage"
+   ],
+   "class": [
+    "Hitmaker"
+   ],
+   "role": "Attack Caster",
+   "unlockable": null
+  },
+  "Seraphine": {
+   "tier": 2,
+   "origin": [
+    "Indie"
+   ],
+   "class": [
+    ""
+   ],
+   "role": "Magic Caster",
+   "unlockable": "{{tiptft|Reroll}} 4 times before Stage 2 Carousel."
+  },
+  "Sett": {
+   "tier": 1,
+   "origin": [
+    "HEARTSTEEL"
+   ],
+   "class": [
+    "Frontman"
+   ],
+   "role": "Attack Tank",
+   "unlockable": null
+  },
+  "Shyvana": {
+   "tier": 4,
+   "origin": [
+    "Ionic Spark"
+   ],
+   "class": [
+    "Frontman"
+   ],
+   "role": "Magic Tank",
+   "unlockable": null
+  },
+  "Smeech": {
+   "tier": 6,
+   "origin": [
+    "Jazz"
+   ],
+   "class": [
+    "Slayer"
+   ],
+   "role": "Attack Specialist",
+   "unlockable": "{{sbc|Field in combat:}} Level 9 + 9 or more non-unique traits."
+  },
+  "Sona": {
+   "tier": 6,
+   "origin": [
+    "Producer"
+   ],
+   "class": [
+    "Collab"
+   ],
+   "role": "Magic Specialist",
+   "unlockable": "Level 10 + {{TFTt|Collab|set=19}} champions are inspired 20 times during player combat."
+  },
+  "Swain": {
+   "tier": 3,
+   "origin": [
+    "Rock"
+   ],
+   "class": [
+    "Arcanist",
+    "Frontman"
+   ],
+   "role": "Magic Tank",
+   "unlockable": null
+  },
+  "Syndra": {
+   "tier": 3,
+   "origin": [
+    "Beach Pop"
+   ],
+   "class": [
+    "Choreographer"
+   ],
+   "role": "Magic Caster",
+   "unlockable": null
+  },
+  "Taliyah": {
+   "tier": 5,
+   "origin": [
+    "Beach Pop"
+   ],
+   "class": [
+    "Encore"
+   ],
+   "role": "Magic Caster",
+   "unlockable": "{{sbc|Field in combat:}} A champion of each cost starts in a {{TFTt|Beach Pop|set=19}} hex."
+  },
+  "Taric": {
+   "tier": 1,
+   "origin": [
+    "Beach Pop"
+   ],
+   "class": [
+    "Juggernaut"
+   ],
+   "role": "Magic Tank",
+   "unlockable": null
+  },
+  "Teemo": {
+   "tier": 5,
+   "origin": [
+    "Hyperpop"
+   ],
+   "class": [
+    "Hype Man"
+   ],
+   "role": "Magic Caster",
+   "unlockable": "Collect 900 {{TFTt|Hyperpop|set=19}} Hype."
+  },
+  "Thresh": {
+   "tier": 4,
+   "origin": [
+    "Classical"
+   ],
+   "class": [
+    "Frontman"
+   ],
+   "role": "Magic Tank",
+   "unlockable": "Enemies spend 275 seconds '''Captivated''' by {{TFTt|Classical|set=19}}."
+  },
+  "Tibbers": {
+   "tier": 3,
+   "origin": [
+    "Ionic Spark"
+   ],
+   "class": [
+    "Bodyguard"
+   ],
+   "role": "Attack Tank",
+   "unlockable": "{{sbc|Field in combat:}} {{sl|2}}2-star {{TFTc|Annie|set=19}} holding 1 item."
+  },
+  "Tristana": {
+   "tier": 2,
+   "origin": [
+    "Hyperpop"
+   ],
+   "class": [
+    "Hitmaker"
+   ],
+   "role": "Attack Caster",
+   "unlockable": "Get 5 kills with {{TFTt|Hyperpop|set=19}} active."
+  },
+  "Twisted Fate": {
+   "tier": 5,
+   "origin": [
+    "Tango"
+   ],
+   "class": [
+    "Trickshot"
+   ],
+   "role": "Magic Marksman",
+   "unlockable": null
+  },
+  "Varus": {
+   "tier": 1,
+   "origin": [
+    "Rock"
+   ],
+   "class": [
+    "Encore"
+   ],
+   "role": "Attack Caster",
+   "unlockable": null
+  },
+  "Vayne": {
+   "tier": 4,
+   "origin": [
+    "Rock"
+   ],
+   "class": [
+    "Trickshot"
+   ],
+   "role": "Attack Marksman",
+   "unlockable": "{{sbc|Field in combat:}} Level 7 + 5 unique star levels of {{TFTt|Rock|set=19}} or {{TFTt|Trickshot|set=19}}."
+  },
+  "Vi": {
+   "tier": 5,
+   "origin": [
+    "EDM"
+   ],
+   "class": [
+    "Juggernaut"
+   ],
+   "role": "Attack Fighter",
+   "unlockable": null
+  },
+  "Viego": {
+   "tier": 3,
+   "origin": [
+    "Pentakill"
+   ],
+   "class": [
+    "Choreographer",
+    "Slayer"
+   ],
+   "role": "Attack Fighter",
+   "unlockable": null
+  },
+  "Vladimir": {
+   "tier": 5,
+   "origin": [
+    "Classical"
+   ],
+   "class": [
+    "Arcanist"
+   ],
+   "role": "Magic Fighter",
+   "unlockable": "{{sbc|Field in combat:}} Level 8 + Only 1 champion in the 2 front rows of the battlefield."
+  },
+  "Wukong": {
+   "tier": 4,
+   "origin": [
+    "Gu Feng"
+   ],
+   "class": [
+    ""
+   ],
+   "role": "Attack Tank",
+   "unlockable": "Allies deal 25000 damage while fielding {{TFTc|Xayah|set=19}}."
+  },
+  "Xayah": {
+   "tier": 4,
+   "origin": [
+    "Gu Feng"
+   ],
+   "class": [
+    "Hitmaker"
+   ],
+   "role": "Attack Caster",
+   "unlockable": null
+  },
+  "Yasuo": {
+   "tier": 4,
+   "origin": [
+    "True Damage"
+   ],
+   "class": [
+    "Slayer"
+   ],
+   "role": "Attack Fighter",
+   "unlockable": "{{sbc|Field in combat:}} Level 7 + 6 unique star levels of {{TFTt|True Damage|set=19}} or {{TFTt|Slayer|set=19}} champions."
+  },
+  "Yone": {
+   "tier": 4,
+   "origin": [
+    "HEARTSTEEL"
+   ],
+   "class": [
+    "Slayer"
+   ],
+   "role": "Hybrid Fighter",
+   "unlockable": null
+  },
+  "Yorick": {
+   "tier": 4,
+   "origin": [
+    "Pentakill"
+   ],
+   "class": [
+    "Juggernaut"
+   ],
+   "role": "Magic Tank",
+   "unlockable": null
+  },
+  "Yunara": {
+   "tier": 1,
+   "origin": [
+    "Ionic Spark"
+   ],
+   "class": [
+    "Swiftstriker"
+   ],
+   "role": "Attack Marksman",
+   "unlockable": null
+  },
+  "Yuumi": {
+   "tier": 4,
+   "origin": [
+    "ILLBEATS"
+   ],
+   "class": [
+    "Encore"
+   ],
+   "role": "Magic Caster",
+   "unlockable": null
+  },
+  "Zac": {
+   "tier": 4,
+   "origin": [
+    "Beach Pop"
+   ],
+   "class": [
+    "Juggernaut"
+   ],
+   "role": "Magic Tank",
+   "unlockable": "{{sbc|Field in combat:}} Level 7 + 5 unique {{TFTt|Beach Pop|set=19}} or {{TFTt|Juggernaut|set=19}} champions."
+  },
+  "Zeri": {
+   "tier": 5,
+   "origin": [
+    "Goth"
+   ],
+   "class": [
+    "Swiftstriker"
+   ],
+   "role": "Attack Caster",
+   "unlockable": null
+  },
+  "Ziggs": {
+   "tier": 1,
+   "origin": [
+    "Hyperpop"
+   ],
+   "class": [
+    "Arcanist",
+    "Swiftstriker"
+   ],
+   "role": "Magic Marksman",
+   "unlockable": null
+  },
+  "Zoe": {
+   "tier": 1,
+   "origin": [
+    "Beach Pop"
+   ],
+   "class": [
+    "Arcanist"
+   ],
+   "role": "Magic Caster",
+   "unlockable": null
+  }
+ },
+ "traits": {
+  "8-Bit": {
+   "type": "Origin",
+   "synergy": "(Unique) Keep score of your team's damage dealt, with {{TFTc|Miss Fortune|set=19}}'s damage contributing triple. When you beat a high score, get a prize.",
+   "levels": []
+  },
+  "Arcanist": {
+   "type": "Class",
+   "synergy": "Your team gains {{as|Ability Power}}, Arcanists gain more.",
+   "levels": [
+    2,
+    4,
+    6
+   ]
+  },
+  "Beach Pop": {
+   "type": "Origin",
+   "synergy": "Gain placeable instruments that empower adjacent allies. Empowered allies {{as|regenerate|heal}} {{as|2% Health}} every 3 seconds.<br>Empowered Beach Pop champions gain {{as|Attack Speed}} and also regenerate {{as|Mana}} every 3 seconds.",
+   "levels": [
+    3,
+    5,
+    7
+   ]
+  },
+  "Beat Master": {
+   "type": "Class",
+   "synergy": "(Unique) At {{as|50% '''max''' Health}}, {{TFTc|Rell|set=19}} mounts up and fully heals over 2 seconds.<br><br>While mounted, her {{as|'''max''' Mana}} is reduced by 45 and every 3rd attack deals {{ap|70|105|500}}% of her total {{as|Armor}} and {{as|Magic Resist}} as {{as|magic damage}} in a line.",
+   "levels": []
+  },
+  "Bodyguard": {
+   "type": "Class",
+   "synergy": "While at least one Bodyguard is alive, your team gains 15 {{as|Armor}} and {{as|Magic Resist}}. Bodyguards gain more.",
+   "levels": [
+    2,
+    4,
+    6
+   ]
+  },
+  "Boy Band": {
+   "type": "Origin",
+   "synergy": "(Unique) {{TFTc|Rakan|set=19}} is accompanied by 2/2/9 placeable clones that have {{as|50% of his '''max''' Health}}, deal 30% damage, and copy his Completed and Radiant items.",
+   "levels": []
+  },
+  "Choreographer": {
+   "type": "Class",
+   "synergy": "Allies who start in the front 2 rows gain {{tiptft|Shield}}. All other allies gain {{tiptft|Damage Amp}}. Choreographers gain double.",
+   "levels": [
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  "Classical": {
+   "type": "Origin",
+   "synergy": "Classical champions '''Captivate''' enemies in unique ways. They gain {{tiptft|Damage Amp}}, increased by 1% every 6 seconds an enemy is Captivated.",
+   "levels": [
+    2,
+    4,
+    6
+   ]
+  },
+  "Collab": {
+   "type": "Class",
+   "synergy": "Collab champions become inspired after taking or dealing damage 8 times, gaining {{as|Attack Damage}} and {{as|Ability Power}}.<br><br>Every 7 inspirations during player combat, gain copies of Collab champions.<br><br>''Each game a different set of champions gain the Collab trait!''",
+   "levels": [
+    3,
+    5
+   ]
+  },
+  "Composer": {
+   "type": "Origin",
+   "synergy": "(Unique) Mystical Instruments can appear in your shop. There is one of each rarity.<br>For each one you have, your team gains {{as|3% Ability Power}}. {{TFTc|Malzahar|set=19}} gains double.<br>If he has dealt 60000 damage and you have all 5 instruments, Malzahar writes his masterpiece, {{tiptft|Unlockable|unlocking}} {{TFTc|Baron Nashor|set=19}}.",
+   "levels": []
+  },
+  "Country": {
+   "type": "Origin",
+   "synergy": "(Unique) {{sbc|Combat Start:}} If your strongest {{TFTc|Alistar|set=19}} has over {{as|450 '''bonus''' Health}}, he gains 15% {{tiptft|Durability}}.",
+   "levels": []
+  },
+  "Disco": {
+   "type": "Origin",
+   "synergy": "(Unique) Your team {{as|heal|heals}} for {{as|{{fd|0.8}}% '''max''' Health}} per second.<br><br>Enter Disco Fever after casting 6 times, granting your team {{as|125% Attack Speed}}.",
+   "levels": []
+  },
+  "EDM": {
+   "type": "Origin",
+   "synergy": "• [[File:EDM TFT gold icon.png|20px|link=]] 2 EDMs: EDM Abilities become harder, better, faster, and stronger.",
+   "levels": []
+  },
+  "Emo": {
+   "type": "Origin",
+   "synergy": "(Unique) {{TFTc|Amumu|set=19}} gains {{ap|25|40|55}} {{as|Armor}} and {{as|Magic Resist}} if he starts combat with no adjacent allies.",
+   "levels": []
+  },
+  "Encore": {
+   "type": "Class",
+   "synergy": "When Encore champions fire projectiles with their abilities, they fire an extra one with reduced effectiveness.",
+   "levels": [
+    2,
+    4
+   ]
+  },
+  "Freestyle": {
+   "type": "Class",
+   "synergy": "(Unique) {{TFTc|Akali True Damage|set=19|Akali}} gains a different passive on each side of the {{TFTt|True Damage|set=19}} record. A-Side prints {{g|gold}}. B-Side {{as|restores|heal}} {{tiptft|Player Health|{{as|Player Health|as}}}}.",
+   "levels": []
+  },
+  "Frontman": {
+   "type": "Class",
+   "synergy": "Your team gains {{as|100 Health}}. Frontmen gain more, which increases after the first time they cast.",
+   "levels": [
+    2,
+    4,
+    6
+   ]
+  },
+  "Goth": {
+   "type": "Origin",
+   "synergy": "(Unique) The first time your strongest {{TFTc|Zeri|set=19}} damages an enemy each combat, vampiric bats steal {{as|8% Attack Damage}} from them, bringing it back to her.",
+   "levels": []
+  },
+  "Gu Feng": {
+   "type": "Origin",
+   "synergy": "Gu Feng champions gain stats, scaling with your player level.",
+   "levels": [
+    2,
+    3,
+    4
+   ]
+  },
+  "HEARTSTEEL": {
+   "type": "Origin",
+   "synergy": "{{sbc|{{TFTc|Sett|set=19}}:}} 75 {{tiptft|HP|icononly=true}}<br>{{sbc|{{TFTc|Kayn|set=19}}:}} 7% {{tiptft|AD|icononly=true}}<br>{{sbc|{{TFTc|Ezreal|set=19}}:}} 10% {{tiptft|Crit Chance|icononly=true}}<br>{{sbc|{{TFTc|K'Sante|set=19}}:}} 8 {{tiptft|Armor|icononly=true}}{{tiptft|MR|icononly=true}}<br>{{sbc|{{TFTc|Alune|set=19}}:}} 7% {{tiptft|AP|icononly=true}}<br>{{sbc|{{TFTc|Yone|set=19}}:}} 5% {{tiptft|Omnivamp|icononly=true}}<br>{{sbc|{{TFTc|Aphelios|set=19}}:}} 6% {{tiptft|AS|icononly=true}}<br>{{sbc|{{TFTi|HEARTSTEEL Emblem|set=19|Emblem}}:}} 3% {{tiptft|Durability|icononly=true}}<br>{{sbc|{{TFTc|Sona|set=19|skin=Sona DJUltimateRemixSkin TFT Live My Life.png|image=Sona DJUltimateRemixSquare TFT Live My Life.png}}:}} 5% increased {{as|Healing|Heal}}/{{tiptft|Shield|Shielding}}",
+   "levels": [
+    1,
+    3,
+    5,
+    7
+   ]
+  },
+  "Hitmaker": {
+   "type": "Class",
+   "synergy": "Hitmakers gain {{as|12% Attack Damage}}. The Hitmakers with the most items become '''Big Shots''', gaining even more Attack Damage.",
+   "levels": [
+    2,
+    4
+   ]
+  },
+  "Hype Man": {
+   "type": "Class",
+   "synergy": "(Unique) Whenever a {{TFTt|Hyperpop|set=19}} champion deals 2500 damage or takes 2500 damage, store an extra Hyperpop Hype.",
+   "levels": []
+  },
+  "Hyperpop": {
+   "type": "Origin",
+   "synergy": "Hyperpop champions gain {{as|Health}} and {{as|Attack Speed}}. After player combat, they generate {{ap|3|6|12|40}} Hype based on their star level + 1 Hype per takedown.<br><br>Each time you hit a new Hype Level, gain special rewards! At higher trait tiers, gain more Hype!",
+   "levels": [
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  "ILLBEATS": {
+   "type": "Origin",
+   "synergy": "Open the Illbeats Mixer to allocate Decibels. Illbeats champions receive different stats based on your mix. Your team gains 50% of the mix.",
+   "levels": [
+    2,
+    3,
+    4
+   ]
+  },
+  "Indie": {
+   "type": "Origin",
+   "synergy": "(Unique) After combat, {{TFTc|Seraphine|set=19}} attracts new followers, granting you a random champion.<br><br>When you 3-star a champion, she becomes a {{TFTc|Seraphine|set=19|image=Seraphine KDAALLOUTRisingStarSquare TFT.png|skin=Seraphine KDAALLOUTRisingStarSkin TFT.png|icononly=true}} '''Rising Star''', upgrading her Ability and granting you a special subscriber reward.<br><br>After 3-starring 4 champions, she becomes a {{TFTc|Seraphine|set=19|image=Seraphine KDAALLOUTSuperstarSquare TFT.png|skin=Seraphine KDAALLOUTSuperstarSkin TFT.png|icononly=true}} '''Superstar'''!",
+   "levels": []
+  },
+  "Ionic Spark": {
+   "type": "Origin",
+   "synergy": "Fans cheer on Ionic Spark members with gifts every 4 seconds. Ionic Spark members gain Health.",
+   "levels": [
+    3,
+    5,
+    7,
+    10
+   ]
+  },
+  "Jazz": {
+   "type": "Origin",
+   "synergy": "For each active trait (except uniques), your team gains {{as|'''bonus''' Health}} and {{tiptft|Damage Amp}}.",
+   "levels": [
+    2,
+    3,
+    4
+   ]
+  },
+  "Juggernaut": {
+   "type": "Class",
+   "synergy": "Juggernauts gain {{tiptft|Durability}}, increasing based on their {{as|'''missing''' Health}}.",
+   "levels": [
+    2,
+    4,
+    6
+   ]
+  },
+  "K/DA": {
+   "type": "Origin",
+   "synergy": "K/DA champions release new songs based on their total star level. At Combat Start and after 8 seconds, they gain power for each of their songs.<br>[[File:K-DA TFT bronze icon.png|20px|link=]] (3{{sl|1}}) POP/STARS: Abilities cost {{as|8% less Mana}}.<br>[[File:K-DA TFT silver icon.png|20px|link=]] (5{{sl|1}}) DRUM GO DUM: {{as|12% {{tiptft|HP|icononly=true}}|HP}} {{tiptft|Shield}} for 8 seconds.<br>[[File:K-DA TFT silver icon.png|20px|link=]] (7{{sl|1}}) VILLAIN: {{as|45% {{tiptft|AS|icononly=true}}|AS}} that decays over 8 seconds.<br>[[File:K-DA TFT silver icon.png|20px|link=]] (10{{sl|1}}) I'LL SHOW YOU: Boost all previous effects by 25%.<br>[[File:K-DA TFT silver icon.png|20px|link=]] (13{{sl|1}}) WATCH ME: {{tiptft|Stun}} all enemies for 0.8 seconds.<br>[[File:K-DA TFT gold icon.png|20px|link=]] (15{{sl|1}}) FIRESTARTER: Enemies take {{as|10% '''max''' Health}} {{as|magic damage}} over 8 seconds.<br>[[File:K-DA TFT diamond icon.png|20px|link=]] (21{{sl|1}}) GIRLS: K/DA members ascend to {{sl|4}}4-star.",
+   "levels": []
+  },
+  "Manager": {
+   "type": "Class",
+   "synergy": "Gain a Spotlight Hex. The ally who starts combat in it gains bonuses at Combat Start and every 5 seconds.",
+   "levels": [
+    2,
+    3,
+    4
+   ]
+  },
+  "Mariachi": {
+   "type": "Origin",
+   "synergy": "(Unique) When {{TFTc|Nidalee|set=19}} casts her Ability while above 75% Health, she transforms into Cougar Form and casts Pounce Party. Otherwise, she casts Dance of Life.<br><br>Whenever she drops below 50% Health, she leaps away and transforms back to Human form.",
+   "levels": []
+  },
+  "Melodic Heart": {
+   "type": "Class",
+   "synergy": "(Unique) For the first 12 seconds of combat, your strongest {{TFTc|Gwen|set=19}} is surrounded by Mist and cannot be targeted by attacks. Allies gain 10% Durability while within the Mist.",
+   "levels": []
+  },
+  "One Monster Band": {
+   "type": "Origin",
+   "synergy": "(Unique) {{TFTc|Baron Nashor|set=19}} takes up 2 team slots and is unstoppable.<br><br>After the first time Baron Nashor casts, he envelops the board in song, stealing 5% {{as|Attack Damage}}, {{as|Ability Power}}, {{as|Attack Speed}}, and {{as|Critical Strike Chance}} from all enemies.",
+   "levels": []
+  },
+  "Pentakill": {
+   "type": "Origin",
+   "synergy": "Pentakill members gain {{as|Attack Damage}} and {{as|Ability Power}}.<br><br>The first few enemies to drop below 10% Health are {{tiptft|execute|executed}} and summon an allied [[File:Yorick Shepherd of Souls.png|20px|link=]] '''ghoul''' in their place.",
+   "levels": [
+    3,
+    5,
+    7
+   ]
+  },
+  "Prodigy": {
+   "type": "Class",
+   "synergy": "Your team gains {{as|1 Mana Regen}}. Prodigies gain more.",
+   "levels": [
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  "Producer": {
+   "type": "Origin",
+   "synergy": "(Unique) When {{TFTc|Sona|set=19}} is fielded, choose a band to feature, gaining their trait.<br><br>Sona converts all bonus {{as|Attack Damage}} and {{as|Attack Speed}} into {{as|Ability Power}}.",
+   "levels": []
+  },
+  "R&B": {
+   "type": "Origin",
+   "synergy": "",
+   "levels": []
+  },
+  "Record Mogul": {
+   "type": "Origin",
+   "synergy": "(Unique) Gain a {{TFTi|Dr. Mundo's Record Contract|Record Contract|set=19}} now and every 4 rounds. Contracted champions gain 5% {{tiptft|Damage Amp}} and their kills grant {{TFTc|Dr. Mundo|set=19}} {{as|25 '''permanent''' Health}}.",
+   "levels": []
+  },
+  "Renegade": {
+   "type": "Class",
+   "synergy": "Renegades gain {{tiptft|Precision}}, {{as|Critical Strike Chance}}, and {{as|Critical Strike Damage}}.",
+   "levels": [
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  "Rock": {
+   "type": "Origin",
+   "synergy": "The {{TFTn|Infernal Idol|set=19}} grows stronger based on the {{sl|3}} star level of your Rock champions.",
+   "levels": [
+    3,
+    4,
+    5,
+    7
+   ]
+  },
+  "Slayer": {
+   "type": "Class",
+   "synergy": "Slayers gain {{as|Attack Speed}} and {{as|Omnivamp}}, which increases up to 100%, based on {{as|their '''missing''' Health}}.",
+   "levels": [
+    2,
+    4,
+    6
+   ]
+  },
+  "Swiftstriker": {
+   "type": "Class",
+   "synergy": "Your team gains {{as|10% Attack Speed}}.<br><br>Swiftstrikers gain more every 2 seconds, up to 5 times.",
+   "levels": [
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  "Synthwave": {
+   "type": "Origin",
+   "synergy": "(Unique) At {{as|35% Health}}, gain {{tiptft|Shield}} for 4 seconds equal to 40% of {{as|Healing|heal}} and Shielding received this combat.",
+   "levels": []
+  },
+  "Tango": {
+   "type": "Origin",
+   "synergy": "(Unique) {{TFTc|Twisted Fate|set=19}} marks the nearest ally as his Tango Partner. They ignite with passion, gaining {{as|15% Attack Speed}}. Their damage 1% {{tiptft|Burn|Burns}} and 33% {{tiptft|Wound|Wounds}} enemies for 3 seconds.",
+   "levels": []
+  },
+  "Trickshot": {
+   "type": "Class",
+   "synergy": "Trickshots' Attacks and Abilities ricochet. Each ricochet deals a percentage of the previous bounce's damage.",
+   "levels": [
+    2,
+    3,
+    4
+   ]
+  },
+  "True Damage": {
+   "type": "Origin",
+   "synergy": "While on the A-Side, earn Bling for winning player combat. On the B-Side, earn Bling for losing.<br>Every 4 rounds, choose to convert Bling into rewards or Keep Rising.",
+   "levels": [
+    3,
+    5
+   ]
+  },
+  "Windblessed": {
+   "type": "Class",
+   "synergy": "(Unique) Combat Start: Your strongest {{TFTc|Janna|set=19}} releases a tornado that travels forward, {{tiptft|Airborne|knocking up}} enemies in its path for {{ap|1.25|1.75|99}} seconds.",
+   "levels": []
+  }
+ }
+}

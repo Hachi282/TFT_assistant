@@ -15,9 +15,12 @@ import urllib.request
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from opgg import Opgg, OpggError  # noqa: E402
+import wiki  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "build" / "site_data.json"
+WIKI_CACHE = ROOT / "data" / "wiki_cache.json"     # last good copy, used when the wiki is down
+UNLOCK_ZH = ROOT / "data" / "unlock_zh.json"       # Chinese unlock conditions (checked against the source)
 DDRAGON = "https://ddragon.leagueoflegends.com"
 
 # TFT uses a few champion keys that differ from League of Legends keys.
@@ -67,6 +70,8 @@ def fetch_ddragon():
         dd = {"version": version, "img": f"{DDRAGON}/cdn/{version}/img/"}
         for kind in ("champion", "item", "trait", "augments"):
             dd[kind] = get_json(f"{DDRAGON}/cdn/{version}/data/zh_TW/tft-{kind}.json")["data"]
+        for kind in ("champion", "trait"):  # English names, to match the wiki's pages
+            dd["en_" + kind] = get_json(f"{DDRAGON}/cdn/{version}/data/en_US/tft-{kind}.json")["data"]
         return dd
     except Exception as exc:  # optional: names fall back to OP.GG / LoL names, no pictures
         log("Data Dragon not available:", exc)
@@ -178,6 +183,128 @@ class Names:
         if it and it.get("name"):
             return it["name"]
         return spaced(strip_set(api))
+
+
+# ---------------------------------------------------------------------------
+# champion traits, roles and unlock conditions (League of Legends Wiki)
+# ---------------------------------------------------------------------------
+ROLE_ZH = {"Attack": "物攻", "Magic": "魔攻", "Hybrid": "混合",
+           "Tank": "坦克", "Fighter": "鬥士", "Caster": "法師", "Marksman": "射手",
+           "Assassin": "刺客", "Specialist": "特殊"}
+
+
+def _key(s):
+    return re.sub(r"[^a-z0-9]", "", (s or "").lower())
+
+
+def load_wiki(set_no):
+    """Units and traits of one set. Falls back to the last good copy in data/ when the wiki fails."""
+    try:
+        units_txt, ut = wiki.fetch_module("Module:TFTUnitData/data")
+        traits_txt, tt = wiki.fetch_module("Module:TFTTraitData/data")
+        units = wiki.set_entries(wiki.parse_module(units_txt), set_no)
+        traits = wiki.set_entries(wiki.parse_module(traits_txt), set_no)
+        if len(units) < 30 or len(traits) < 10:
+            raise ValueError(f"set {set_no}: only {len(units)} units, {len(traits)} traits")
+        keep_u = ("tier", "origin", "class", "role", "unlockable")
+        data = {"set": set_no, "updated": max(ut, tt),
+                "units": {k: {f: v.get(f) for f in keep_u} for k, v in units.items()},
+                "traits": {k: {"type": v.get("type"), "synergy": v.get("synergy"),
+                               "levels": sorted(int(x) for x in (v.get("levels") or {}) if str(x).isdigit())}
+                           for k, v in traits.items()}}
+        WIKI_CACHE.parent.mkdir(exist_ok=True)
+        WIKI_CACHE.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+        return data
+    except Exception as exc:
+        log("Wiki not available, using the saved copy:", exc)
+        if WIKI_CACHE.exists():
+            data = json.loads(WIKI_CACHE.read_text(encoding="utf-8"))
+            if data.get("set") == set_no:
+                return data
+        return None
+
+
+def link_wiki(wk, dd, champ_ids, names):
+    """Wiki names -> Riot ids. Returns ({champion id: info}, {trait id: info})."""
+    if not wk or not dd:
+        return {}, {}
+    en_champ = {i: dd["en_champion"][i]["name"] for i in champ_ids if i in dd.get("en_champion", {})}
+    by_name = {}
+    for i, n in en_champ.items():
+        by_name.setdefault(_key(n), []).append(i)
+    claimed = {}
+    units = wk["units"]
+    for w in units:  # 1) one id with exactly this English name
+        c = by_name.get(_key(w), [])
+        if len(c) == 1:
+            claimed[w] = c[0]
+    for w in units:  # 2) "Akali True Damage": name + version written in the id
+        if w in claimed:
+            continue
+        words = w.split()
+        for cut in range(len(words) - 1, 0, -1):
+            rest = _key(" ".join(words[cut:]))
+            c = [i for i in by_name.get(_key(" ".join(words[:cut])), [])
+                 if rest in norm(i) and i not in claimed.values()]
+            if len(c) == 1:
+                claimed[w] = c[0]
+                break
+    for w in units:  # 3) two ids share the name and only one is left
+        if w not in claimed:
+            c = [i for i in by_name.get(_key(w), []) if i not in claimed.values()]
+            if len(c) == 1:
+                claimed[w] = c[0]
+    missing = [w for w in units if w not in claimed]
+    if missing:
+        log("wiki units without a Riot id:", missing)
+
+    trait_by_name = {}
+    for i, t in dd.get("en_trait", {}).items():
+        trait_by_name.setdefault(_key(t["name"]), []).append(i)
+    trait_id = {}
+    for w in wk["traits"]:
+        c = [i for i in trait_by_name.get(_key(w), []) if re.search(rf"(?<!\d){wk['set']}(?!\d)", i)]
+        if len(c) == 1:
+            trait_id[w] = c[0]
+    traits = {}
+    for w, t in wk["traits"].items():
+        if w not in trait_id:
+            continue
+        syn = t.get("synergy") or ""
+        stars = [int(x) for x in re.findall(r"\((\d+)\{\{sl", syn)]
+        kind = "unique" if "(Unique)" in syn else ("stars" if not t["levels"] and stars else "count")
+        tid = trait_id[w]
+        traits[tid] = {"name": names.trait(tid), "levels": t["levels"] or stars, "kind": kind,
+                       "img": names._img(dd["trait"].get(tid))}
+
+    unlock_zh = {}
+    if UNLOCK_ZH.exists():
+        u = json.loads(UNLOCK_ZH.read_text(encoding="utf-8"))
+        if u.get("set") == wk["set"]:
+            unlock_zh = u["unlock"]
+    zh_trait = {_key(w): traits[i]["name"] for w, i in trait_id.items() if i in traits}
+    zh_champ = {_key(w): names.champions([i])[i] for w, i in claimed.items()}
+
+    def unlock_text(w, src):
+        if not src:
+            return None
+        t = unlock_zh.get(w)
+        if t and t["src"] == src:
+            return t["zh"]
+        log(f"unlock text of {w} has no up-to-date translation; showing English")
+        s = re.sub(r"\{\{TFTt\|([^|}]+)[^}]*\}\}", lambda m: "「" + zh_trait.get(_key(m.group(1)), m.group(1)) + "」", src)
+        s = re.sub(r"\{\{TFTc\|([^|}]+)[^}]*\}\}", lambda m: "「" + zh_champ.get(_key(m.group(1)), m.group(1)) + "」", s)
+        return wiki.plain(s)
+
+    champs = {}
+    for w, i in claimed.items():
+        u = units[w]
+        tl = [trait_id[t] for t in (u.get("origin") or []) + (u.get("class") or []) if t and t in trait_id]
+        role = u.get("role") or ""
+        champs[i] = {"traits": tl,
+                     "role": "".join(ROLE_ZH.get(x, x) for x in role.split()) or None,
+                     "unlock": unlock_text(w, u.get("unlockable"))}
+    return champs, traits
 
 
 def pct(x):
@@ -345,8 +472,24 @@ def main():
                                     "img": names.item_img(it["apiName"]),
                                     "desc": clean_text(it.get("desc")), "recipe": [], "parts": []}
 
-    champ_names = names.champions(sorted(used_champs))
-    champ_info = {cid: names.champ_info(cid) for cid in used_champs}
+    set_no = items_raw.get("set")
+    pool = sorted(i for i in (dd or {}).get("champion", {})
+                  if set_no and re.search(rf"(?<!\d){set_no}(?!\d)", i))
+    all_champs = sorted(used_champs | set(pool))
+    champ_names = names.champions(all_champs)
+    champ_info = {cid: names.champ_info(cid) for cid in all_champs}
+    wk = load_wiki(set_no) if set_no else None
+    wiki_champs, trait_info = link_wiki(wk, dd, pool, names)
+    for cid, extra in wiki_champs.items():
+        champ_info[cid].update(extra)
+    # OP.GG sometimes uses a second id for the same unit (DA_SeraphineIndie19): share the info
+    for cid in all_champs:
+        if "traits" not in champ_info[cid]:
+            twin = next((p for p in pool if norm(p) == norm(cid) and p in wiki_champs), None)
+            if twin:
+                champ_info[cid].update(wiki_champs[twin])
+    log(f"wiki: {len(wiki_champs)} champions with traits, {len(trait_info)} traits"
+        + (f" (wiki updated {wk['updated']})" if wk else " (no wiki data)"))
     for cid, ch in champions.items():
         ch["name"] = champ_names[cid]
     trait_names = {t: names.trait(t) for t in used_traits}
@@ -373,6 +516,7 @@ def main():
             "fetched": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
             "failed": failed,
             "ddragon": dd["version"] if dd else None,
+            "wiki": wk["updated"] if wk else None,
         },
         "comps": comps,
         "champions": champions,
@@ -382,6 +526,8 @@ def main():
         "components": [it["apiName"] for it in components],
         "itemBest": item_best,
         "traits": trait_names,
+        "traitInfo": trait_info,
+        "pool": pool,
         "augments": augments,
     }
     OUT.parent.mkdir(parents=True, exist_ok=True)

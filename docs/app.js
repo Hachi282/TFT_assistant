@@ -76,7 +76,7 @@ const AUG_LABEL = { prism: '稜彩', gold: '黃金', silver: '白銀' };
 
 const state = {
   tab: 'rec', open: new Set(), stage: {}, recOpen: new Set(),
-  showAllChamps: false, doneOpen: false, myQ: '', doneQ: '',
+  showAllChamps: false, doneOpen: false, myQ: '', doneQ: '', costTab: 'all',
   itemMode: 'champ', champ: null, champSort: 'common', champQ: '',
   item: null, itemCat: 'core', itemQ: '',
   augTier: 'all', augQ: '',
@@ -130,9 +130,10 @@ function needsBlock(c) {
     <p class="tips">選秀時先拿排前面的。「×數字」＝做齊這套成裝總共要幾個；排序時主C 的裝備最優先，其次是其他核心英雄。</p>`;
 }
 
-function compBody(c) {
+function compBody(c, first = 'final') {
   const stages = [['early', '前期'], ['middle', '中期'], ['final', '成形']].filter(([k]) => c.boards[k]);
-  const cur = c.boards[state.stage[c.id]] ? state.stage[c.id] : 'final';
+  const cur = c.boards[state.stage[c.id]] ? state.stage[c.id] : (c.boards[first] ? first : 'final');
+  const locked = [...new Set(c.boards.final.units.map(u => u.c))].filter(id => cinfo(id).unlock);
   const units = c.boards[cur].units;
   const withItems = units.filter(u => u.i.length)
     .sort((a, b) => (b.core - a.core) || ((a.p ?? 9) - (b.p ?? 9)));
@@ -147,6 +148,7 @@ function compBody(c) {
       : `<p class="hint">OP.GG 沒有提供這個階段的站位${stages.length > 1 ? '，可以切到其他階段看' : ''}。這階段的英雄：${units.map(u => esc(cn(u.c))).join('、')}</p>`}
     ${withItems.length ? `<h4>裝備</h4><ul class="carry">${withItems.map(u => `<li><span class="who">${champIco(u.c)}${esc(cn(u.c))}</span>${u.i.map(itemSpan).join('')}</li>`).join('')}</ul>` : ''}
     ${needsBlock(c)}
+    ${locked.length ? `<h4>需要解鎖的英雄</h4><ul class="unlocks">${locked.map(id => `<li>${champIco(id)}<b>${esc(cn(id))}</b>：${esc(cinfo(id).unlock)}</li>`).join('')}</ul>` : ''}
     ${cur === 'final' && c.traits.length ? `<h4>羈絆</h4><div class="traits">${c.traits.map(t => `<span class="trait st-${t.style}">${esc(tn(t.t))} ${t.n}</span>`).join('')}</div>` : ''}
     <p class="tips">${tips.join('・')}</p>
   </div>`;
@@ -168,7 +170,7 @@ function compCard(c) {
         <span class="stats"><span class="${avgCls(c.avg)}">平均 ${avgTxt(c.avg)}</span>・前四 ${pctf(c.top4)}・出場 ${pick(c.pick)}</span></span>
       <span class="chev">▾</span>
     </button>
-    <div class="chips">${units.map(u => `<span class="chip champ ${u.core ? 'core' : ''}">${champIco(u.c)}${esc(cn(u.c))}${u.s >= 3 ? '<i class="star">3星</i>' : ''}</span>`).join('')}</div>
+    <div class="chips">${units.map(u => `<span class="chip champ ${u.core ? 'core' : ''}">${champIco(u.c)}${esc(cn(u.c))}${lockMark(cinfo(u.c))}${u.s >= 3 ? '<i class="star">3星</i>' : ''}</span>`).join('')}</div>
     ${open ? compBody(c) : needsMini(c)}
   </article>`;
 }
@@ -176,6 +178,16 @@ function compCard(c) {
 function viewComps() {
   return `<p class="hint">依 OP.GG 評級排序（OP＞S＞A）。<b>平均名次</b>越小越好（1＝第一名）；<b>前四率</b>＝打進前四名的比例。金框是核心英雄；「選秀優先」是這套最需要的散件（數字＝總共要幾個）。點卡片看站位、裝備和完整的散件順序。</p>
     <div class="comp-list">${D.comps.map(compCard).join('')}</div>`;
+}
+
+function champMeta(id) {
+  const inf = cinfo(id);
+  const bits = [inf.cost ? `${inf.cost} 費` : '', inf.role || ''].filter(Boolean);
+  const tr = (inf.traits || []).map(t => (D.traitInfo || {})[t]).filter(Boolean);
+  if (!bits.length && !tr.length && !inf.unlock) return '';
+  return `<div class="champ-meta">${bits.map(b => `<span class="meta-pill">${esc(b)}</span>`).join('')}`
+    + `${tr.map(t => `<span class="meta-pill trait-pill">${IMG(t.img, 'ti')}${esc(t.name)}</span>`).join('')}</div>`
+    + `${inf.unlock ? `<p class="unlock-box">🔒 解鎖條件：${esc(inf.unlock)}</p>` : ''}`;
 }
 
 function champDetail(id) {
@@ -188,6 +200,7 @@ function champDetail(id) {
   return `<div class="card detail">
     <div class="detail-head">${champIco(id, 'big-img')}<h2>${esc(cn(id))}</h2><span class="muted">共 ${fmtN(ch.games)} 場</span>
       <button type="button" class="close-x" data-act="champ" data-id="" aria-label="關閉，換一隻英雄" title="關閉">✕</button></div>
+    ${champMeta(id)}
     <div class="seg">
       <button type="button" data-act="csort" data-v="common" class="${state.champSort === 'common' ? 'on' : ''}">最多人用</button>
       <button type="button" data-act="csort" data-v="best" class="${state.champSort === 'best' ? 'on' : ''}">名次最好</button>
@@ -206,7 +219,7 @@ function champPanel() {
   const list = Object.entries(D.champions).sort((a, b) => b[1].games - a[1].games);
   return `<input class="search" id="champQ" type="search" placeholder="搜尋英雄（例如：燼）" value="${esc(state.champQ)}">
     <p class="hint">依出場次數排序，點英雄看推薦裝備。</p>
-    <div class="grid-picks" id="champGrid">${list.map(([id, ch]) => `<button type="button" class="pick" data-act="champ" data-id="${id}" data-name="${esc(cn(id))}">${champIco(id)}${esc(cn(id))}<small>${fmtN(ch.games)}</small></button>`).join('')}</div>`;
+    <div class="grid-picks" id="champGrid">${list.map(([id, ch]) => `<button type="button" class="pick" data-act="champ" data-id="${id}" data-name="${esc(cn(id))}">${champIco(id)}${esc(cn(id))}${lockMark(cinfo(id))}<small>${fmtN(ch.games)}</small></button>`).join('')}</div>`;
 }
 
 function itemDetail(id) {
@@ -254,30 +267,47 @@ function viewAugs() {
  * recommend: "this is what I have — what can I play?"
  * ------------------------------------------------------------------------ */
 const MY_STORE = 'tftg.my.v1';
-let my = { comp: {}, done: [], champs: [] };   // components {id: count}, built items [id], champion names
+// components {id: count}, built items [id], champion names, game stage
+let my = { comp: {}, done: [], champs: [], stage: 'early' };
 try {
   const m = JSON.parse(localStorage.getItem(MY_STORE));
-  if (m && m.comp) my = { comp: m.comp, done: m.done || [], champs: m.champs || [] };
+  if (m && m.comp) my = { comp: m.comp, done: m.done || [], champs: m.champs || [], stage: m.stage || 'early' };
 } catch { /* start empty */ }
 const saveMy = () => localStorage.setItem(MY_STORE, JSON.stringify(my));
 const nComp = () => Object.values(my.comp).reduce((s, n) => s + n, 0);
 
+const STAGES = [['early', '前期', '4～6 級'], ['mid', '中期', '7 級'], ['late', '後期', '8 級以上']];
+const STAGE_BOARD = { early: 'early', mid: 'middle', late: 'final' };
+const STAGE_NAME = { early: '前期', middle: '中期', final: '成形' };
+const COSTS = [['all', '常用'], ['1', '1 費'], ['2', '2 費'], ['3', '3 費'], ['4', '4 費'], ['5', '5 費']];
+
 // champions are matched by display name: OP.GG uses two ids for a few champions
-let CHAMP_POP = [];          // [name, games] most played first
+let CHAMP_POP = [];          // [name, games] most played first (only champions you can buy)
+let POP = {};
 function prepareRecommend() {
-  const pop = {};
-  Object.keys(D.champNames).forEach(id => { pop[cn(id)] = pop[cn(id)] || 0; });
-  Object.entries(D.champions).forEach(([id, ch]) => { pop[cn(id)] += ch.games; });
-  CHAMP_POP = Object.entries(pop).sort((a, b) => b[1] - a[1]);
+  const ids = [...new Set([...(D.pool || []), ...Object.keys(D.champNames)])];
+  POP = {};
+  ids.forEach(id => { POP[cn(id)] = POP[cn(id)] || 0; });
+  Object.entries(D.champions).forEach(([id, ch]) => { POP[cn(id)] = (POP[cn(id)] || 0) + ch.games; });
   NAME_INFO = {};
-  Object.keys(D.champNames).forEach(id => {
-    if (!NAME_INFO[cn(id)] || !NAME_INFO[cn(id)].img) NAME_INFO[cn(id)] = cinfo(id);
+  ids.forEach(id => {   // keep the id that has the official info (traits, picture)
+    const n = cn(id), cur = NAME_INFO[n], inf = cinfo(id);
+    if (!cur || (!cur.traits && inf.traits) || (!cur.img && inf.img)) NAME_INFO[n] = inf;
   });
+  CHAMP_POP = Object.entries(POP).filter(([n]) => (NAME_INFO[n] || {}).cost).sort((a, b) => b[1] - a[1]);
   // drop picks that no longer exist after a data update (e.g. a new set)
-  my.champs = my.champs.filter(n => n in pop);
+  my.champs = my.champs.filter(n => n in POP);
   my.done = my.done.filter(id => D.items[id]);
   Object.keys(my.comp).forEach(id => { if (!D.components.includes(id) || !my.comp[id]) delete my.comp[id]; });
+  if (!STAGE_BOARD[my.stage]) my.stage = 'early';
 }
+
+const tinfo = t => (D.traitInfo || {})[t] || null;
+const ntraits = n => (NAME_INFO[n] || {}).traits || [];
+const ncost = n => (NAME_INFO[n] || {}).cost || 0;
+const traitTxt = n => ntraits(n).map(t => (tinfo(t) || {}).name).filter(Boolean).join('・');
+const traitIco = t => IMG((tinfo(t) || {}).img, 'ti');
+const lockMark = info => (info && info.unlock ? '<i class="lock" title="需要解鎖">🔒</i>' : '');
 
 function planItems(c) {
   const wants = [];
@@ -325,17 +355,28 @@ function planItems(c) {
   return { have, built: best.built, half, unused, itemScore: material ? useful / material : null };
 }
 
+// how much each board counts, by the stage you are in
+const STAGE_W = {
+  early: { early: 3, middle: 2, final: 1, core: 1 },
+  mid: { early: 1, middle: 3, final: 2, core: 2 },
+  late: { early: 0.5, middle: 1, final: 2, core: 3 },
+};
 function unitFit(c) {
+  const w = STAGE_W[my.stage] || STAGE_W.early;
+  const top = Math.max(...Object.values(w));
   const weight = {};
-  ['early', 'middle'].forEach(k => (c.boards[k] ? c.boards[k].units : []).forEach(u => {
-    weight[cn(u.c)] = Math.max(weight[cn(u.c)] || 0, 1);
-  }));
-  c.boards.final.units.forEach(u => { weight[cn(u.c)] = Math.max(weight[cn(u.c)] || 0, u.core ? 3 : 2); });
+  const put = (n, v) => { weight[n] = Math.max(weight[n] || 0, v); };
+  ['early', 'middle'].forEach(k => (c.boards[k] ? c.boards[k].units : []).forEach(u => put(cn(u.c), w[k])));
+  c.boards.final.units.forEach(u => put(cn(u.c), u.core ? Math.max(w.final, w.core) : w.final));
+  const active = new Set(c.traits.map(t => t.t));
   const hits = my.champs.filter(n => weight[n]);
-  const finalNames = new Set(c.boards.final.units.map(u => cn(u.c)));
+  // not in this comp, but shares one of its traits: fine to hold while moving into it
+  const kin = my.champs.filter(n => !weight[n] && ntraits(n).some(t => active.has(t)))
+    .map(n => ({ n, t: ntraits(n).find(t => active.has(t)) }));
+  const sum = hits.reduce((s, n) => s + weight[n], 0) + kin.length * 0.4 * top;
   return {
-    hits, weight, finalSize: finalNames.size,
-    unitScore: my.champs.length ? hits.reduce((s, n) => s + weight[n], 0) / (3 * my.champs.length) : null,
+    hits, kin, weight, top, finalSize: new Set(c.boards.final.units.map(u => cn(u.c))).size,
+    unitScore: my.champs.length ? sum / (top * my.champs.length) : null,
   };
 }
 
@@ -352,17 +393,66 @@ function recommend() {
   }).sort((a, b) => b.score - a.score);
 }
 
+// which traits the champions you hold are building towards (works for any champion,
+// not only the ones in the 10 OP.GG comps)
+function traitDirections() {
+  const have = {};
+  my.champs.forEach(n => ntraits(n).forEach(t => { (have[t] = have[t] || []).push(n); }));
+  return Object.entries(have).map(([t, names]) => {
+    const ti = tinfo(t);
+    if (!ti || ti.kind === 'unique') return null;
+    const n = names.length, lv = ti.levels || [];
+    const next = lv.find(l => l > n) || null;
+    const active = lv.filter(l => l <= n).pop() || null;
+    const add = CHAMP_POP.map(([nm]) => nm).filter(nm => !my.champs.includes(nm) && ntraits(nm).includes(t))
+      .sort((a, b) => ncost(a) - ncost(b) || POP[b] - POP[a]);
+    const comps = D.comps.filter(c => c.traits.some(x => x.t === t));
+    const close = next ? n / next : 1;
+    return { t, ti, names, n, lv, next, active, add, comps, score: n * 2 + close + (comps.length ? 0.5 : 0) };
+  }).filter(Boolean).sort((a, b) => b.score - a.score).slice(0, 6);
+}
+
+const nameChip = (n, cls = '') => `<span class="mini ${cls}">${nameIco(n)}${esc(n)}</span>`;
+
+function dirCard(r) {
+  let status;
+  if (r.ti.kind === 'stars') status = `${r.n} 隻（這個羈絆看星級合計：${r.lv.join('／')}）`;
+  else if (!r.lv.length) status = `${r.n} 隻`;
+  else if (!r.next) status = `已達最高 ${r.active}`;
+  else if (r.active) status = `已啟動 ${r.active}，再 ${r.next - r.n} 隻到 ${r.next}`;
+  else status = `再 ${r.next - r.n} 隻就啟動`;
+  return `<div class="card dir">
+    <div class="dir-head">${traitIco(r.t)}<b>${esc(r.ti.name)}</b>
+      ${r.ti.kind === 'count' && r.lv.length ? `<span class="lvs">${r.lv.map(l => `<i class="${l <= r.n ? 'on' : ''}">${l}</i>`).join('')}</span>` : ''}
+      <span class="dir-status">${status}</span></div>
+    <div class="dir-line"><span class="need-label">你有</span>${r.names.map(n => nameChip(n, 'have')).join('')}</div>
+    ${r.add.length ? `<div class="dir-line"><span class="need-label">可以補</span>${r.add.slice(0, 8).map(n => nameChip(n)).join('')}</div>` : ''}
+    ${r.comps.length ? `<div class="dir-line"><span class="need-label">強勢陣容</span>${r.comps.map(c => `<span class="mini"><i class="tier-mini t-${esc(c.tier)}">${esc(c.tier)}</i>${esc(c.name)}</span>`).join('')}</div>` : ''}
+  </div>`;
+}
+
 const partsTxt = id => ((D.items[id] || {}).recipe || []).join('＋');
 const wantTxt = w => `${itemSpan(w.item)}<span class="to">→ ${champIco(w.champ)}${esc(cn(w.champ))}</span>`;
 
 function recCard(r, rank) {
   const { c, it, un } = r;
   const open = state.recOpen.has(c.id);
+  const sKey = c.boards[STAGE_BOARD[my.stage]] ? STAGE_BOARD[my.stage] : 'final';
+  const sb = c.boards[sKey];
   const why = [];
+  const want = STAGE_BOARD[my.stage];
+  const label = sKey === want
+    ? `${STAGE_NAME[sKey]}${sb.level && sKey !== 'final' ? ` ${sb.level} 級` : ''}先放：`
+    : `OP.GG 沒給這套的${STAGE_NAME[want]}盤面，成形是：`;
+  why.push(`<li><span class="ok-mark">▦</span>${label}${sb.units.map(u => nameChip(cn(u.c), my.champs.includes(cn(u.c)) ? 'have' : '')).join('')}</li>`);
   if (un.hits.length) {
-    why.push(`<li><span class="ok-mark">✔</span>英雄：你有 ${un.hits.map(n => `${nameIco(n)}<b class="${un.weight[n] === 3 ? 'gold' : ''}">${esc(n)}</b>`).join(' ')}<span class="muted">（這套成形 ${un.finalSize} 隻）</span></li>`);
-  } else if (my.champs.length) {
-    why.push('<li><span class="no-mark">✘</span>英雄：你手上的英雄這套都用不到</li>');
+    why.push(`<li><span class="ok-mark">✔</span>你有 ${un.hits.map(n => nameChip(n, 'have')).join('')}<span class="muted">（成形 ${un.finalSize} 隻）</span></li>`);
+  }
+  if (un.kin.length) {
+    why.push(`<li><span class="half-mark">≈</span>同羈絆，可以先放著過渡：${un.kin.map(k => `${nameChip(k.n)}<span class="muted">（${esc((tinfo(k.t) || {}).name || '')}）</span>`).join('')}</li>`);
+  }
+  if (!un.hits.length && !un.kin.length && my.champs.length) {
+    why.push('<li><span class="no-mark">✘</span>你手上的英雄這套都用不到</li>');
   }
   it.have.forEach(w => why.push(`<li><span class="ok-mark">✔</span>已有 ${wantTxt(w)}</li>`));
   it.built.forEach(w => why.push(`<li><span class="ok-mark">⚒</span>可以做 ${wantTxt(w)} <span class="muted nowrap">（${esc(partsTxt(w.item))}）</span></li>`));
@@ -379,8 +469,8 @@ function recCard(r, rank) {
         <span class="fit"><span class="fit-bar"><i style="width:${Math.round(r.score * 100)}%"></i></span>契合 ${Math.round(r.score * 100)}</span></span>
       <span class="chev">▾</span>
     </button>
-    ${why.length ? `<ul class="why">${why.join('')}</ul>` : ''}
-    ${open ? compBody(c) : ''}
+    <ul class="why">${why.join('')}</ul>
+    ${open ? compBody(c, sKey) : ''}
   </article>`;
 }
 
@@ -401,17 +491,36 @@ function craftable() {
   return out.sort((a, b) => a.best - b.best).slice(0, 10);
 }
 
+function champPick(n, k) {
+  const inf = NAME_INFO[n] || {};
+  const sub = [inf.role, traitTxt(n)].filter(Boolean).join('・');
+  return `<button type="button" class="pick cp ${my.champs.includes(n) ? 'on' : ''}" data-act="hplus" data-name="${esc(n)}"`
+    + ` data-search="${esc(`${n} ${sub}`)}" data-rank="${k}" data-cost="${inf.cost || 0}">${nameIco(n)}`
+    + `<span class="cp-t"><span class="cp-n">${esc(n)}${lockMark(inf)}</span>${sub ? `<span class="cp-s">${esc(sub)}</span>` : ''}</span></button>`;
+}
+
 function viewRec() {
-  const champSet = new Set(my.champs);
   const coreItems = Object.entries(D.items).filter(([, it]) => (it.cat === 'core' || it.cat === 'emblem') && it.parts.length)
     .sort((a, b) => a[1].name.localeCompare(b[1].name, 'zh-Hant'));
   const anything = nComp() || my.done.length || my.champs.length;
   const recs = recommend();
+  const dirs = my.champs.length ? traitDirections() : [];
   const crafts = nComp() ? craftable() : [];
-  return `<p class="hint">選你現在<b>手上的散件和英雄</b>，下面會排出最適合你轉的陣容。散件按「＋」「−」調整數量；選擇會自動記住，下一場按「清除全部」重來。</p>
+  const locked = my.champs.filter(n => (NAME_INFO[n] || {}).unlock);
+  return `<p class="hint">選你現在<b>手上的散件和英雄</b>，下面會告訴你往哪個羈絆走、適合轉哪套陣容。選擇會自動記住，下一場按「清除全部」重來。</p>
+  <div class="stage-row"><span class="need-label">現在大約</span><div class="seg">${STAGES.map(([k, l, s]) => `<button type="button" data-act="stage-me" data-v="${k}" class="${my.stage === k ? 'on' : ''}">${l} <small>${s}</small></button>`).join('')}</div></div>
   <section class="card picker">
-    <div class="picker-head"><h3>我的散件 <span class="muted">${nComp() || ''}</span></h3>
+    <div class="picker-head"><h3>我的英雄 <span class="muted">${my.champs.length || ''}</span></h3>
       <button type="button" class="ghost small" data-act="clear">清除全部</button></div>
+    ${my.champs.length ? `<div class="chips sel">${my.champs.map(n => `<button type="button" class="chip core" data-act="hminus" data-name="${esc(n)}">${nameIco(n)}${esc(n)} ✕</button>`).join('')}</div>` : ''}
+    ${locked.length ? `<ul class="unlocks">${locked.map(n => `<li>🔒 <b>${esc(n)}</b> 解鎖條件：${esc(NAME_INFO[n].unlock)}</li>`).join('')}</ul>` : ''}
+    <div class="seg costs">${COSTS.map(([k, l]) => `<button type="button" data-act="ctab" data-v="${k}" class="${state.costTab === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <input class="search" id="myQ" type="search" placeholder="搜尋英雄、羈絆或定位（例如：燼、爵士樂、法師）" value="${esc(state.myQ)}">
+    <div class="champ-grid" id="myGrid">${CHAMP_POP.map(([n], k) => champPick(n, k)).join('')}</div>
+    <button type="button" class="ghost small more" id="moreChamps" data-act="allchamps">顯示全部 ${CHAMP_POP.length} 隻（目前依出場次數排前 30）</button>
+  </section>
+  <section class="card picker">
+    <div class="picker-head"><h3>我的散件 <span class="muted">${nComp() || ''}</span></h3></div>
     <div class="comp-grid">${D.components.map(id => {
       const n = my.comp[id] || 0;
       return `<div class="stepper ${n ? 'has' : ''}">`
@@ -425,22 +534,19 @@ function viewRec() {
       <div class="grid-picks" id="doneGrid">${coreItems.map(([id, it]) => `<button type="button" class="pick" data-act="dplus" data-id="${id}" data-name="${esc(it.name)}">${itemIco(id)}${esc(it.name)}</button>`).join('')}</div>
     </details>
   </section>
-  <section class="card picker">
-    <div class="picker-head"><h3>我的英雄 <span class="muted">${my.champs.length || ''}</span></h3></div>
-    ${my.champs.length ? `<div class="chips sel">${my.champs.map(n => `<button type="button" class="chip core" data-act="hminus" data-name="${esc(n)}">${nameIco(n)}${esc(n)} ✕</button>`).join('')}</div>` : ''}
-    <input class="search" id="myQ" type="search" placeholder="搜尋英雄（例如：燼）" value="${esc(state.myQ)}">
-    <div class="grid-picks" id="myGrid">${CHAMP_POP.map(([n], k) => `<button type="button" class="pick ${champSet.has(n) ? 'on' : ''}" data-act="hplus" data-name="${esc(n)}" data-rank="${k}">${nameIco(n)}${esc(n)}</button>`).join('')}</div>
-    <button type="button" class="ghost small more" id="moreChamps" data-act="allchamps">顯示全部 ${CHAMP_POP.length} 隻（目前依出場次數排前 30）</button>
-  </section>
-  <h2 class="sec" id="recs">推薦陣容</h2>
+  <div id="recs"></div>
+  ${dirs.length ? `<h2 class="sec">你的羈絆方向</h2>
+    <p class="hint">從你手上英雄的羈絆來看，往哪裡走最近。「可以補」是同羈絆、還沒拿到的英雄（便宜的排前面）。這部分看全部英雄，不限 OP.GG 那 ${D.comps.length} 套。</p>
+    <div class="dir-list">${dirs.map(dirCard).join('')}</div>` : ''}
+  <h2 class="sec">推薦陣容</h2>
   ${anything ? '' : '<p class="hint">還沒選任何東西，先照強度排。</p>'}
   <div class="comp-list">${recs.map((r, k) => recCard(r, k + 1)).join('')}</div>
-  <p class="hint">「契合」綜合三件事：你的散件用得上多少（最重要）、你的英雄在不在這套、這套本身多強。目前只能從 OP.GG 公開的 ${D.comps.length} 套強勢陣容裡挑。</p>
+  <p class="hint">「契合」綜合三件事：你的散件用得上多少（最重要）、你的英雄在不在這套（依你選的階段比對那時的盤面，同羈絆也算一部分）、這套本身多強。目前只能從 OP.GG 公開的 ${D.comps.length} 套強勢陣容裡挑。</p>
   ${crafts.length ? `<h2 class="sec">你的散件最適合做</h2>
     <p class="hint">每件裝備列出帶它平均名次最好的英雄（你手上有的排前面）。這部分看全部英雄，不限上面的陣容。</p>
     <div class="craft-list">${crafts.map(x => `<div class="card craft"><div class="craft-title">${itemIco(x.id)}<b>${esc(inm(x.id))}</b><span class="muted">${esc(partsTxt(x.id))}</span></div>
       <div class="craft-champs">${x.rows.map(r => `<span class="${my.champs.includes(cn(r[0])) ? 'gold' : ''}">${champIco(r[0])}${esc(cn(r[0]))} <span class="${avgCls(r[2])}">${r[2].toFixed(2)}</span></span>`).join('')}</div></div>`).join('')}</div>` : ''}
-  ${anything ? '<button type="button" class="jump" data-act="jump">↓ 看推薦</button>' : ''}`;
+  ${anything ? '<button type="button" class="jump" data-act="jump">↓ 看結果</button>' : ''}`;
 }
 
 /* ------------------------------------------------------------------------ *
@@ -456,16 +562,19 @@ function filterGrid(gridSel, q) {
 }
 
 function filterMyGrid() {
-  // empty search: the 30 most played (or all after "顯示全部"); otherwise every match
+  // a search looks at every champion (name, traits, role); otherwise the cost tab decides,
+  // and 常用 shows the 30 most played until "顯示全部"
   const grid = $('#myGrid');
   if (!grid) return;
   const s = state.myQ.trim().toLowerCase();
-  grid.querySelectorAll('[data-name]').forEach(el => {
-    el.hidden = s ? !el.dataset.name.toLowerCase().includes(s)
-      : (!state.showAllChamps && Number(el.dataset.rank) >= 30);
+  const tab = state.costTab;
+  grid.querySelectorAll('[data-search]').forEach(el => {
+    el.hidden = s ? !el.dataset.search.toLowerCase().includes(s)
+      : tab === 'all' ? (!state.showAllChamps && Number(el.dataset.rank) >= 30)
+        : el.dataset.cost !== tab;
   });
   const more = $('#moreChamps');
-  if (more) more.hidden = !!s || state.showAllChamps;
+  if (more) more.hidden = !!s || tab !== 'all' || state.showAllChamps;
 }
 
 function render() {
@@ -508,9 +617,11 @@ document.addEventListener('click', e => {
   }
   else if (act === 'hminus') { my.champs = my.champs.filter(x => x !== b.dataset.name); saveMy(); }
   else if (act === 'allchamps') state.showAllChamps = true;
+  else if (act === 'ctab') { state.costTab = v; state.myQ = ''; }
+  else if (act === 'stage-me') { my.stage = v; saveMy(); state.stage = {}; }
   else if (act === 'clear') {
     if (!confirm('清除所有已選的散件、裝備和英雄？')) return;
-    my = { comp: {}, done: [], champs: [] }; saveMy();
+    my = { comp: {}, done: [], champs: [], stage: my.stage }; saveMy();
     state.myQ = ''; state.doneQ = ''; state.recOpen.clear();
   }
   else if (act === 'stage') state.stage[id] = b.dataset.stage;

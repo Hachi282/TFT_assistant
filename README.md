@@ -16,6 +16,12 @@
 - 資料看起來異常（陣容少於 3 套或英雄少於 20 隻）時不更新，網站維持前一天的內容。
 - 海克斯評分（平均名次、前四率）還沒有，之後用 Riot 官方資料自己計算。
 
+## 英雄羈絆、定位、解鎖條件
+- 來自 League of Legends Wiki 的資料模組（`Module:TFTUnitData/data`、`Module:TFTTraitData/data`，CC BY-SA），由 `scripts/wiki.py` 讀取。
+- 用 Riot Data Dragon 的英文名稱對應到官方 ID，再換成繁中名稱。
+- Wiki 抓不到時改用 `data/wiki_cache.json`（上次成功的備份，每日排程會自動更新）。
+- 解鎖條件的中譯在 `data/unlock_zh.json`，每條都記著翻譯時的 Wiki 原文；原文改了就先顯示英文，直到更新翻譯。
+
 ## 密碼鎖
 - 資料用 `scripts/seal.py` 加密成 `docs/data.enc.json` 才發布；repo 裡沒有明文資料，也沒有密碼。
 - `docs/lock.json` 存的是「被密碼鎖住的解鎖鑰匙」，瀏覽器輸入密碼才能打開。

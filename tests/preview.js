@@ -54,18 +54,26 @@ const shotEl = async (p, sel, name) => (await p.$(sel)).screenshot({ path: path.
     .map(e => [e.querySelector('.st-name').textContent, (e.querySelector('.badge') || {}).textContent || '0'])
     .filter(x => x[1] !== '0'));
   console.log('components:', JSON.stringify(counts));
-  for (const n of ['燼', '梅爾']) {
-    await p.fill('#myQ', n);
-    const btn = await p.$(`#myGrid .pick[data-name="${n}"]`);
-    if (btn) await btn.click(); else console.log(`champion ${n} not in today's data`);
-  }
+  // early game: a few cheap champions picked from the cost tabs
+  await p.click('[data-act="stage-me"][data-v="early"]');
+  await p.click('[data-act="ctab"][data-v="1"]');
+  for (const k of [0, 2, 4]) await p.click(`#myGrid .pick:not([hidden]) >> nth=${k}`);
+  await p.click('[data-act="ctab"][data-v="2"]');
+  for (const k of [1, 3]) await p.click(`#myGrid .pick:not([hidden]) >> nth=${k}`);
+  console.log('picked:', JSON.stringify(await p.$$eval('.chips.sel [data-act="hminus"]', e => e.map(x => x.dataset.name))));
+  console.log('visible in 2-cost tab:', await p.$$eval('#myGrid .pick', els => els.filter(e => !e.hidden).length));
+  await p.fill('#myQ', '法師');
+  console.log('search "法師" matches:', await p.$$eval('#myGrid .pick', els => els.filter(e => !e.hidden).length));
   await p.fill('#myQ', '');
   await p.dispatchEvent('#myQ', 'input');
   await p.waitForTimeout(1200);
   await shot(p, '1-recommend-pick');
   await p.click('.jump');
   await p.waitForTimeout(1000);
-  await shot(p, '2-recommend-results');
+  await shot(p, '2-recommend-directions');
+  console.log('trait directions shown:', await p.$$eval('.dir', e => e.length));
+  await (await p.$('.rec')).scrollIntoViewIfNeeded();
+  await shot(p, '2b-recommend-comps');
   console.log('top recommendation:', (await p.textContent('.rec .comp-title b')).trim());
 
   // comps: carousel priorities and board
@@ -81,6 +89,7 @@ const shotEl = async (p, sel, name) => (await p.$(sel)).screenshot({ path: path.
   await p.click('#champGrid .pick >> nth=0');
   await p.waitForTimeout(800);
   await shot(p, '5-champion-builds');
+  console.log('champion info shown:', await p.$$eval('.champ-meta .meta-pill', e => e.map(x => x.textContent.trim()).join(' / ')));
   await p.click('.close-x');
   console.log('champion list after ✕:', await p.$$eval('#champGrid .pick', e => e.length));
   await p.click('[data-act="imode"][data-v="item"]');

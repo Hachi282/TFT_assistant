@@ -47,7 +47,7 @@ jobs:
       - id: deploy_retry
         if: steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@v5
-      # GitHub 會停掉 60 天沒有動靜的排程，所以每天記一行更新時間
+      # GitHub 會停掉 60 天沒有動靜的排程，所以每天記一行更新時間；Wiki 資料的備份也一起存回來
       - name: 記錄更新時間
         if: github.event_name == 'schedule'
         run: |
@@ -55,6 +55,6 @@ jobs:
           date -u +%FT%TZ > status/last_update.txt
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add status/last_update.txt
+          git add status/last_update.txt data/wiki_cache.json
           git commit -m "每日更新 $(date -u +%F)" || exit 0
           git push

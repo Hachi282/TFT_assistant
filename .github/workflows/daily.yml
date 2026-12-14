@@ -22,7 +22,7 @@ jobs:
     timeout-minutes: 40
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.deploy.outputs.page_url || steps.deploy_retry.outputs.page_url }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -34,12 +34,19 @@ jobs:
         run: python scripts/build_data.py
       - name: 用密碼鎖加密資料
         run: python scripts/seal.py
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: docs
       - id: deploy
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
+        continue-on-error: true   # GitHub 偶爾暫時出錯（12/14 曾發生），失敗就等一分鐘重試
+      - name: 發布失敗，等一分鐘
+        if: steps.deploy.outcome == 'failure'
+        run: sleep 60
+      - id: deploy_retry
+        if: steps.deploy.outcome == 'failure'
+        uses: actions/deploy-pages@v5
       # GitHub 會停掉 60 天沒有動靜的排程，所以每天記一行更新時間
       - name: 記錄更新時間
         if: github.event_name == 'schedule'

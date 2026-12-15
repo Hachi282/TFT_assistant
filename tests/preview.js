@@ -80,6 +80,10 @@ const shotEl = async (p, sel, name) => (await p.$(sel)).screenshot({ path: path.
   await p.click('.tabs-bottom button[data-tab="comps"]');
   await p.waitForTimeout(800);
   await shot(p, '3-comps');
+  console.log('comps shown (TFT Academy):', await p.$$eval('.comp', e => e.length));
+  await p.click('[data-act="cstyle"][data-v="reroll"]');
+  console.log('reroll comps:', await p.$$eval('.comp', e => e.length));
+  await shot(p, '3b-comps-reroll');
   await p.click('.comp-head >> nth=1');
   await p.waitForTimeout(1200);
   await shotEl(p, '.comp.open .comp-body', '4-comp-open');
@@ -102,6 +106,7 @@ const shotEl = async (p, sel, name) => (await p.$(sel)).screenshot({ path: path.
   await p.click('.tabs-bottom button[data-tab="augs"]');
   await p.waitForTimeout(800);
   await shot(p, '7-augments');
+  console.log('augments with an expert tier (all stages):', await p.$$eval('.xt:not(.none)', e => e.length));
 
   // light mode, then remembered after reload
   await p.click('#theme');

@@ -15,6 +15,7 @@ import urllib.request
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from opgg import Opgg, OpggError  # noqa: E402
+import tftacademy  # noqa: E402
 import wiki  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -70,7 +71,7 @@ def fetch_ddragon():
         dd = {"version": version, "img": f"{DDRAGON}/cdn/{version}/img/"}
         for kind in ("champion", "item", "trait", "augments"):
             dd[kind] = get_json(f"{DDRAGON}/cdn/{version}/data/zh_TW/tft-{kind}.json")["data"]
-        for kind in ("champion", "trait"):  # English names, to match the wiki's pages
+        for kind in ("champion", "trait", "augments"):  # English names, to match the wiki and TFT Academy
             dd["en_" + kind] = get_json(f"{DDRAGON}/cdn/{version}/data/en_US/tft-{kind}.json")["data"]
         return dd
     except Exception as exc:  # optional: names fall back to OP.GG / LoL names, no pictures
@@ -369,6 +370,7 @@ def main():
         name = d.get("name") or {}
         comps.append({
             "id": d["id"],
+            "src": "opgg",
             "name": name.get("zh_TW") or name.get("en_US") or d["id"],
             "tier": st.get("opTier"),
             "score": round(st.get("opScore") or 0, 3),
@@ -440,6 +442,27 @@ def main():
             used_champs.update(r["characterId"] for r in rows[:12])
             used_items.add(iid)
 
+    # -- TFT Academy: expert comps and augment tiers -------------------------
+    set_no = items_raw.get("set")
+    pool = sorted(i for i in (dd or {}).get("champion", {})
+                  if set_no and re.search(rf"(?<!\d){set_no}(?!\d)", i))
+    # if TFT Academy cannot be read the job stops here and the site keeps yesterday's data
+    tfta_guides, tfta_aug_lists = tftacademy.fetch(set_no)
+    pool_norm = {norm(x) for x in pool}
+    known = set(pool) | set(champ_ids)
+
+    def is_champion(api):
+        return bool(api) and (api in known or norm(api) in pool_norm)
+
+    for g in tfta_guides:
+        for key in ("finalComp", "earlyComp", "levelUpUnits", "altBuilds"):
+            for u in g.get(key) or []:
+                if is_champion(u.get("apiName")):
+                    used_champs.add(u["apiName"])
+                    used_items.update(i for i in (u.get("items") or []) if i)
+        used_items.update(c.get("apiName") for c in g.get("carousel") or [] if c.get("apiName"))
+    log(f"TFT Academy: {len(tfta_guides)} comps, {len(tfta_aug_lists)} augment lists")
+
     # -- sanity check: never publish broken data -----------------------------
     n_components = sum(1 for it in items_raw["data"] if it.get("category") == "component")
     if len(comps) < 3 or len(champions) < 20 or n_components < 8:
@@ -472,9 +495,6 @@ def main():
                                     "img": names.item_img(it["apiName"]),
                                     "desc": clean_text(it.get("desc")), "recipe": [], "parts": []}
 
-    set_no = items_raw.get("set")
-    pool = sorted(i for i in (dd or {}).get("champion", {})
-                  if set_no and re.search(rf"(?<!\d){set_no}(?!\d)", i))
     all_champs = sorted(used_champs | set(pool))
     champ_names = names.champions(all_champs)
     champ_info = {cid: names.champ_info(cid) for cid in all_champs}
@@ -492,6 +512,56 @@ def main():
         + (f" (wiki updated {wk['updated']})" if wk else " (no wiki data)"))
     for cid, ch in champions.items():
         ch["name"] = champ_names[cid]
+
+    def trait_counts(units):
+        """Active traits of a board: [{t, n, style}] like OP.GG (style 1-4 = bronze..prismatic)."""
+        cnt, stars = {}, {}
+        for cid, s in dict(units).items():  # each champion once
+            for t in champ_info.get(cid, {}).get("traits") or []:
+                cnt[t] = cnt.get(t, 0) + 1
+                stars[t] = stars.get(t, 0) + (s or 1)
+        out = []
+        for t, n in cnt.items():
+            ti = trait_info.get(t)
+            if not ti:
+                continue
+            if ti["kind"] == "unique":
+                style = 3
+            else:
+                value = stars[t] if ti["kind"] == "stars" else n
+                reached = [lv for lv in ti["levels"] if lv <= value]
+                if not reached:
+                    continue
+                style = min(len(reached), 4)
+            out.append({"t": t, "n": n, "style": style})
+            used_traits.add(t)
+        return sorted(out, key=lambda x: (-x["style"], -x["n"]))
+
+    # comp titles: English trait and champion names -> official Chinese names
+    phrases = {}
+    if dd:
+        for cid in pool:
+            en = dd["en_champion"].get(cid, {}).get("name")
+            if en:
+                phrases.setdefault(en.lower(), re.sub(r"（.*?）", "", champ_names.get(cid, en)))
+        for tid, t in dd["en_trait"].items():
+            if set_no and re.search(rf"(?<!\d){set_no}(?!\d)", tid) and t.get("name"):
+                phrases[t["name"].lower()] = names.trait(tid)
+        for aid, a in dd.get("en_augments", {}).items():  # hero augments in titles ("Lifeguard on Duty")
+            zh = dd["augments"].get(aid, {}).get("name")
+            if a.get("name") and zh and len(a["name"]) > 6:
+                phrases.setdefault(a["name"].lower(), zh)
+
+    def translate_title(title):
+        out = title
+        for en in sorted(phrases, key=len, reverse=True):
+            out = re.sub(rf"(?i)(?<![A-Za-z]){re.escape(en)}(?![A-Za-z])", lambda m, z=phrases[en]: z, out)
+        return out
+
+    tfta_comps = tftacademy.normalize(tfta_guides, is_champion, translate_title, trait_counts)
+    if len(tfta_comps) < 10:
+        sys.exit(f"TFT Academy data looks broken: {len(tfta_comps)} comps — not updating")
+    aug_expert = tftacademy.augment_tiers(tfta_aug_lists)
     trait_names = {t: names.trait(t) for t in used_traits}
 
     hdr = aug_raw["headers"]
@@ -502,7 +572,8 @@ def main():
             continue
         augments.append({"id": a["apiName"], "name": a["name"], "tier": a.get("tier"),
                          "desc": clean_text(a.get("desc")),
-                         "img": names.augment_img(a["apiName"]) or a.get("imageUrl"), "stats": None})
+                         "img": names.augment_img(a["apiName"]) or a.get("imageUrl"), "stats": None,
+                         "expert": aug_expert.get(a["apiName"])})
     tier_order = {"prism": 0, "gold": 1, "silver": 2}
     augments.sort(key=lambda a: (tier_order.get(a["tier"], 9), a["name"]))
 
@@ -517,8 +588,9 @@ def main():
             "failed": failed,
             "ddragon": dd["version"] if dd else None,
             "wiki": wk["updated"] if wk else None,
+            "tfta": max((c["updated"] or "" for c in tfta_comps), default=None),
         },
-        "comps": comps,
+        "comps": comps + tfta_comps,
         "champions": champions,
         "champNames": champ_names,
         "champInfo": champ_info,
@@ -532,7 +604,7 @@ def main():
     }
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    log(f"wrote {OUT} ({OUT.stat().st_size // 1024} KB): {len(comps)} comps, "
+    log(f"wrote {OUT} ({OUT.stat().st_size // 1024} KB): {len(comps)} OP.GG + {len(tfta_comps)} TFT Academy comps, "
         f"{len(champions)} champions, {len(item_best)} items, {len(augments)} augments, failed {len(failed)}")
 
 

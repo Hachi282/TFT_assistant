@@ -75,7 +75,8 @@ const AUG_TIERS = [['all', '全部'], ['prism', '稜彩'], ['gold', '黃金'], [
 const AUG_LABEL = { prism: '稜彩', gold: '黃金', silver: '白銀' };
 
 const state = {
-  tab: 'rec', open: new Set(), stage: {}, recOpen: new Set(),
+  tab: 'rec', open: new Set(), stage: {}, recOpen: new Set(), compSrc: 'tfta', compStyle: 'all', recMore: false,
+  augStage: 'All',
   showAllChamps: false, doneOpen: false, myQ: '', doneQ: '', costTab: 'all',
   itemMode: 'champ', champ: null, champSort: 'common', champQ: '',
   item: null, itemCat: 'core', itemQ: '',
@@ -85,6 +86,22 @@ const state = {
 /* ------------------------------------------------------------------------ *
  * views
  * ------------------------------------------------------------------------ */
+const isT = c => c.src === 'tfta';
+const TIER_TXT = t => (t === 'X' ? '看情況' : (t || '–'));
+const EXPERT_STRENGTH = { S: 0.95, A: 0.85, B: 0.65, C: 0.45, X: 0.35 };
+let AUG_BY_ID = {};
+const augChip = id => {
+  const a = AUG_BY_ID[id];
+  return a ? `<span class="mini">${IMG(a.img, 'ai')}${esc(a.name)}</span>` : '';
+};
+const srcTag = c => `<span class="src ${esc(c.src)}">${isT(c) ? 'TFT Academy 專家' : 'OP.GG 數據'}</span>`;
+function statsLine(c) {
+  if (!isT(c)) return `<span class="${avgCls(c.avg)}">平均 ${avgTxt(c.avg)}</span>・前四 ${pctf(c.top4)}・出場 ${pick(c.pick)}`;
+  return [c.style ? `<b class="style ${c.reroll ? 'reroll' : ''}">${esc(c.style)}</b>` : '', c.difficulty ? `難度 ${esc(c.difficulty)}` : ''].filter(Boolean).join('・');
+}
+const noPosBoard = (c, units) => `<p class="hint" style="margin:0">${isT(c) ? 'TFT Academy 的前期只列英雄，沒有站位：' : 'OP.GG 沒有提供這個階段的站位：'}</p>
+  <div class="chips sel">${units.map(u => `<span class="mini">${champIco(u.c)}${esc(cn(u.c))}${u.s >= 2 ? `<i class="star">${u.s}星</i>` : ''}</span>`).join('')}</div>`;
+
 function board(units) {
   const at = {};
   units.forEach(u => { if (u.x && u.y) at[`${u.y},${u.x}`] = u; });
@@ -95,13 +112,13 @@ function board(units) {
       const u = at[`${y},${x}`];
       cells += u
         ? `<div class="hex has c${cinfo(u.c).cost || 0}" title="${esc(cn(u.c))}">${IMG(cinfo(u.c).img, 'hex-img')}`
-          + `<span class="top-mark">${u.core ? '★' : ''}${'●'.repeat(u.i.length)}${u.s >= 3 ? ' 3星' : ''}</span>`
-          + `<span class="n">${esc(short(cn(u.c)))}</span></div>`
+          + `<span class="top-mark">${u.s >= 3 ? '<b>3★</b>' : ''}${'●'.repeat(u.i.length)}</span>`
+          + `<span class="n ${u.core ? 'core-n' : ''}">${esc(short(cn(u.c)))}</span></div>`
         : '<div class="hex"></div>';
     }
     rows += `<div class="hrow ${y % 2 === 1 ? 'shift' : ''}">${cells}</div>`;
   }
-  return `<div class="board">${rows}</div><p class="board-note">上方是前排（靠近敵人）・外框顏色＝費用・★ 核心英雄・● 裝備數</p>`;
+  return `<div class="board">${rows}</div><p class="board-note">上方是前排（靠近敵人）・外框顏色＝費用・<b class="gold">金字</b>＝核心英雄・● 裝備數・3★＝要升三星</p>`;
 }
 
 // which components to grab at the carousel (選秀): the main carry's items count most
@@ -138,19 +155,25 @@ function compBody(c, first = 'final') {
   const withItems = units.filter(u => u.i.length)
     .sort((a, b) => (b.core - a.core) || ((a.p ?? 9) - (b.p ?? 9)));
   const tips = [];
-  if (c.reroll) tips.push(`在 ${c.reroll} 級搜牌，把主力升三星`);
-  if (c.difficulty) tips.push(`難度 ${'●'.repeat(c.difficulty)}${'○'.repeat(Math.max(0, 3 - c.difficulty))}`);
-  tips.push(`吃雞率 ${pctf(c.win)}`);
-  tips.push(`樣本 ${fmtN(c.games)} 場`);
+  if (!isT(c)) {
+    if (c.reroll) tips.push(`在 ${c.reroll} 級搜牌，把主力升三星`);
+    if (c.difficulty) tips.push(`難度 ${'●'.repeat(c.difficulty)}${'○'.repeat(Math.max(0, 3 - c.difficulty))}`);
+    tips.push(`吃雞率 ${pctf(c.win)}`);
+    tips.push(`樣本 ${fmtN(c.games)} 場`);
+  }
   return `<div class="comp-body">
     <div class="seg">${stages.map(([k, l]) => `<button type="button" data-act="stage" data-id="${c.id}" data-stage="${k}" class="${k === cur ? 'on' : ''}">${l}${k !== 'final' && c.boards[k].level ? ` <small>${c.boards[k].level} 級</small>` : ''}</button>`).join('')}</div>
-    ${units.some(u => u.x && u.y) ? board(units)
-      : `<p class="hint">OP.GG 沒有提供這個階段的站位${stages.length > 1 ? '，可以切到其他階段看' : ''}。這階段的英雄：${units.map(u => esc(cn(u.c))).join('、')}</p>`}
+    ${units.some(u => u.x && u.y) ? board(units) : noPosBoard(c, units)}
     ${withItems.length ? `<h4>裝備</h4><ul class="carry">${withItems.map(u => `<li><span class="who">${champIco(u.c)}${esc(cn(u.c))}</span>${u.i.map(itemSpan).join('')}</li>`).join('')}</ul>` : ''}
     ${needsBlock(c)}
+    ${isT(c) && c.carousel && c.carousel.length ? `<div class="need-line"><span class="need-label">專家的選秀建議</span><div class="need-list">${c.carousel.map(itemSpan).join('')}</div></div>` : ''}
+    ${isT(c) && c.levelUp && c.levelUp.length ? `<div class="need-line"><span class="need-label">升到 9 級再加</span><div class="need-list">${c.levelUp.map(id => `<span class="mini">${champIco(id)}${esc(cn(id))}</span>`).join('')}</div></div>` : ''}
+    ${isT(c) && c.augments && c.augments.length ? `<h4>推薦海克斯</h4><div class="chips sel">${c.augments.map(augChip).join('')}</div>` : ''}
     ${locked.length ? `<h4>需要解鎖的英雄</h4><ul class="unlocks">${locked.map(id => `<li>${champIco(id)}<b>${esc(cn(id))}</b>：${esc(cinfo(id).unlock)}</li>`).join('')}</ul>` : ''}
     ${cur === 'final' && c.traits.length ? `<h4>羈絆</h4><div class="traits">${c.traits.map(t => `<span class="trait st-${t.style}">${esc(tn(t.t))} ${t.n}</span>`).join('')}</div>` : ''}
-    <p class="tips">${tips.join('・')}</p>
+    ${isT(c) && c.tips && c.tips.length ? `<h4>打法說明（TFT Academy 原文）</h4><ul class="guide-tips">${c.tips.map(t => `<li><b>${esc((t.stage || '').replace('Stage', '第') + (t.stage ? ' 階段' : ''))}</b>${esc(t.tip)}</li>`).join('')}${c.augmentsTip ? `<li><b>補充</b>${esc(c.augmentsTip)}</li>` : ''}</ul>` : ''}
+    ${tips.length ? `<p class="tips">${tips.join('・')}</p>` : ''}
+    ${isT(c) && c.url ? `<p class="tips"><a href="${esc(c.url)}" target="_blank" rel="noopener">到 TFT Academy 看這套的完整說明 ↗</a></p>` : ''}
   </div>`;
 }
 
@@ -165,9 +188,9 @@ function compCard(c) {
   const units = [...c.boards.final.units].sort((a, b) => (b.core - a.core) || ((a.p ?? 9) - (b.p ?? 9)));
   return `<article class="card comp ${open ? 'open' : ''}">
     <button type="button" class="comp-head" data-act="toggle" data-id="${c.id}" aria-expanded="${open}">
-      <span class="tier t-${esc(c.tier)}">${esc(c.tier || '–')}</span>
+      <span class="tier t-${esc(c.tier)}">${esc(TIER_TXT(c.tier))}</span>
       <span class="comp-title"><b>${esc(c.name)}</b>
-        <span class="stats"><span class="${avgCls(c.avg)}">平均 ${avgTxt(c.avg)}</span>・前四 ${pctf(c.top4)}・出場 ${pick(c.pick)}</span></span>
+        <span class="stats">${statsLine(c)} ${srcTag(c)}</span></span>
       <span class="chev">▾</span>
     </button>
     <div class="chips">${units.map(u => `<span class="chip champ ${u.core ? 'core' : ''}">${champIco(u.c)}${esc(cn(u.c))}${lockMark(cinfo(u.c))}${u.s >= 3 ? '<i class="star">3星</i>' : ''}</span>`).join('')}</div>
@@ -175,9 +198,19 @@ function compCard(c) {
   </article>`;
 }
 
+const COMP_SRC = [['tfta', 'TFT Academy 專家'], ['opgg', 'OP.GG 數據'], ['all', '全部']];
+const COMP_STYLE = [['all', '全部類型'], ['reroll', 'Reroll'], ['速 8', '速 8'], ['速 9', '速 9']];
 function viewComps() {
-  return `<p class="hint">依 OP.GG 評級排序（OP＞S＞A）。<b>平均名次</b>越小越好（1＝第一名）；<b>前四率</b>＝打進前四名的比例。金框是核心英雄；「選秀優先」是這套最需要的散件（數字＝總共要幾個）。點卡片看站位、裝備和完整的散件順序。</p>
-    <div class="comp-list">${D.comps.map(compCard).join('')}</div>`;
+  const list = D.comps.filter(c => (state.compSrc === 'all' || c.src === state.compSrc)
+    && (state.compStyle === 'all' || (state.compStyle === 'reroll' ? c.reroll === true && isT(c) : c.style === state.compStyle)));
+  const n = k => D.comps.filter(c => c.src === k).length;
+  const hint = state.compSrc === 'opgg'
+    ? 'OP.GG 依實際對局數據評級（OP＞S＞A）。<b>平均名次</b>越小越好（1＝第一名）；<b>前四率</b>＝打進前四名的比例。'
+    : 'TFT Academy 由職業選手 Frodan、Dishsoap 評級（A＞B＞C，「看情況」＝特定條件才玩），是專家判斷，不是勝率。<b>Reroll</b>＝在低等級一直刷新商店，把便宜英雄升三星的打法，前期就有戰力。';
+  return `<div class="seg">${COMP_SRC.map(([k, l]) => `<button type="button" data-act="csrc" data-v="${k}" class="${state.compSrc === k ? 'on' : ''}">${l}${k !== 'all' ? ` <small>${n(k)}</small>` : ''}</button>`).join('')}</div>
+    ${state.compSrc !== 'opgg' ? `<div class="seg">${COMP_STYLE.map(([k, l]) => `<button type="button" data-act="cstyle" data-v="${k}" class="${state.compStyle === k ? 'on' : ''}">${l}</button>`).join('')}</div>` : ''}
+    <p class="hint">${hint} 金框是核心英雄；「選秀優先」是這套最需要的散件（數字＝總共要幾個）。點卡片看站位、裝備和打法。</p>
+    <div class="comp-list">${list.map(compCard).join('') || '<p class="empty">沒有符合的陣容</p>'}</div>`;
 }
 
 function champMeta(id) {
@@ -252,14 +285,22 @@ function viewItems() {
     </div>` + (state.itemMode === 'champ' ? champPanel() : itemPanel());
 }
 
+const AUG_STAGES = [['All', '全部階段'], ['2-1', '2-1 拿'], ['3-2', '3-2 拿'], ['4-2', '4-2 拿']];
+const EXP_ORDER = { S: 0, A: 1, B: 2, C: 3 };
 function viewAugs() {
-  const list = D.augments.filter(a => state.augTier === 'all' || a.tier === state.augTier);
-  return `<div class="notice">海克斯<b>評分</b>（平均名次、前四率）還沒有：OP.GG 公開的資料只有名稱和效果。之後接上 Riot 官方資料，這裡會加上排名。</div>
+  const st = state.augStage;
+  const list = D.augments.filter(a => state.augTier === 'all' || a.tier === state.augTier)
+    .map(a => ({ a, t: (a.expert || {})[st] || null }))
+    .sort((x, y) => (EXP_ORDER[x.t] ?? 9) - (EXP_ORDER[y.t] ?? 9) || x.a.name.localeCompare(y.a.name, 'zh-Hant'));
+  const rated = list.filter(x => x.t).length;
+  return `<div class="notice">評級來自 <b>TFT Academy 專家</b>（S＞A＞B＞C），是專家判斷，不是勝率。可以切換在 2-1、3-2、4-2 拿到時的評級；「未評級」是專家沒有列入的海克斯。</div>
+    <div class="seg">${AUG_STAGES.map(([k, l]) => `<button type="button" data-act="astage" data-v="${k}" class="${st === k ? 'on' : ''}">${l}</button>`).join('')}</div>
     <div class="seg">${AUG_TIERS.map(([k, l]) => `<button type="button" data-act="atier" data-v="${k}" class="${state.augTier === k ? 'on' : ''}">${l}</button>`).join('')}</div>
     <input class="search" id="augQ" type="search" placeholder="搜尋海克斯名稱或效果" value="${esc(state.augQ)}">
-    <div class="aug-list" id="augGrid">${list.map(a => `<article class="card aug" data-name="${esc(a.name + ' ' + a.desc)}">
+    <p class="hint">這一頁有評級的：${rated} 個</p>
+    <div class="aug-list" id="augGrid">${list.map(({ a, t }) => `<article class="card aug" data-name="${esc(a.name + ' ' + a.desc)}">
       ${a.img ? `<img src="${esc(a.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}
-      <div class="aug-main"><div class="aug-name">${esc(a.name)} <span class="atier ${esc(a.tier)}">${AUG_LABEL[a.tier] || esc(a.tier)}</span></div>
+      <div class="aug-main"><div class="aug-name">${t ? `<span class="xt x-${esc(t)}">${esc(t)}</span>` : '<span class="xt none">未評級</span>'}${esc(a.name)} <span class="atier ${esc(a.tier)}">${AUG_LABEL[a.tier] || esc(a.tier)}</span></div>
       <p class="desc">${esc(a.desc)}</p></div></article>`).join('')}</div>`;
 }
 
@@ -268,10 +309,10 @@ function viewAugs() {
  * ------------------------------------------------------------------------ */
 const MY_STORE = 'tftg.my.v1';
 // components {id: count}, built items [id], champion names, game stage
-let my = { comp: {}, done: [], champs: [], stage: 'early' };
+let my = { comp: {}, done: [], champs: [], stage: 'early', reroll: true };
 try {
   const m = JSON.parse(localStorage.getItem(MY_STORE));
-  if (m && m.comp) my = { comp: m.comp, done: m.done || [], champs: m.champs || [], stage: m.stage || 'early' };
+  if (m && m.comp) my = { comp: m.comp, done: m.done || [], champs: m.champs || [], stage: m.stage || 'early', reroll: m.reroll !== false };
 } catch { /* start empty */ }
 const saveMy = () => localStorage.setItem(MY_STORE, JSON.stringify(my));
 const nComp = () => Object.values(my.comp).reduce((s, n) => s + n, 0);
@@ -384,11 +425,13 @@ function recommend() {
   return D.comps.map(c => {
     const it = planItems(c);
     const un = unitFit(c);
-    const strength = Math.min(1, Math.max(0, (4.6 - (c.avg || 4.6)) / 2));
+    const strength = isT(c) ? (EXPERT_STRENGTH[c.tier] ?? 0.4)
+      : Math.min(1, Math.max(0, (4.6 - (c.avg || 4.6)) / 2));
     const parts = [[0.2, strength]];
     if (it.itemScore != null) parts.push([0.45, it.itemScore]);
     if (un.unitScore != null) parts.push([0.35, un.unitScore]);
-    const score = parts.reduce((s, [w, v]) => s + w * v, 0) / parts.reduce((s, [w]) => s + w, 0);
+    let score = parts.reduce((s, [w, v]) => s + w * v, 0) / parts.reduce((s, [w]) => s + w, 0);
+    if (my.reroll && c.reroll === true && isT(c)) score = Math.min(1, score + 0.08);   // you prefer reroll comps
     return { c, it, un, score };
   }).sort((a, b) => b.score - a.score);
 }
@@ -406,7 +449,8 @@ function traitDirections() {
     const active = lv.filter(l => l <= n).pop() || null;
     const add = CHAMP_POP.map(([nm]) => nm).filter(nm => !my.champs.includes(nm) && ntraits(nm).includes(t))
       .sort((a, b) => ncost(a) - ncost(b) || POP[b] - POP[a]);
-    const comps = D.comps.filter(c => c.traits.some(x => x.t === t));
+    const rank = c => (my.reroll && c.reroll === true ? 10 : 0) + (isT(c) ? EXPERT_STRENGTH[c.tier] || 0 : 0.9);
+    const comps = D.comps.filter(c => c.traits.some(x => x.t === t && x.style >= 1)).sort((a, b) => rank(b) - rank(a));
     const close = next ? n / next : 1;
     return { t, ti, names, n, lv, next, active, add, comps, score: n * 2 + close + (comps.length ? 0.5 : 0) };
   }).filter(Boolean).sort((a, b) => b.score - a.score).slice(0, 6);
@@ -427,7 +471,7 @@ function dirCard(r) {
       <span class="dir-status">${status}</span></div>
     <div class="dir-line"><span class="need-label">你有</span>${r.names.map(n => nameChip(n, 'have')).join('')}</div>
     ${r.add.length ? `<div class="dir-line"><span class="need-label">可以補</span>${r.add.slice(0, 8).map(n => nameChip(n)).join('')}</div>` : ''}
-    ${r.comps.length ? `<div class="dir-line"><span class="need-label">強勢陣容</span>${r.comps.map(c => `<span class="mini"><i class="tier-mini t-${esc(c.tier)}">${esc(c.tier)}</i>${esc(c.name)}</span>`).join('')}</div>` : ''}
+    ${r.comps.length ? `<div class="dir-line"><span class="need-label">相關陣容</span>${r.comps.slice(0, 4).map(c => `<span class="mini"><i class="tier-mini t-${esc(c.tier)}">${esc(TIER_TXT(c.tier))}</i>${esc(c.name)}${c.reroll === true ? '<i class="star">Reroll</i>' : ''}</span>`).join('')}${r.comps.length > 4 ? `<span class="muted">等 ${r.comps.length} 套</span>` : ''}</div>` : ''}
   </div>`;
 }
 
@@ -443,8 +487,11 @@ function recCard(r, rank) {
   const want = STAGE_BOARD[my.stage];
   const label = sKey === want
     ? `${STAGE_NAME[sKey]}${sb.level && sKey !== 'final' ? ` ${sb.level} 級` : ''}先放：`
-    : `OP.GG 沒給這套的${STAGE_NAME[want]}盤面，成形是：`;
+    : `${isT(c) ? 'TFT Academy' : 'OP.GG'} 沒給這套的${STAGE_NAME[want]}盤面，成形是：`;
   why.push(`<li><span class="ok-mark">▦</span>${label}${sb.units.map(u => nameChip(cn(u.c), my.champs.includes(cn(u.c)) ? 'have' : '')).join('')}</li>`);
+  if (isT(c) && c.main && sKey !== 'final') {
+    why.push(`<li><span class="ok-mark">➜</span>之後轉：主C ${champIco(c.main)}<b>${esc(cn(c.main))}</b>${c.style ? `<span class="muted">（${esc(c.style)}）</span>` : ''}</li>`);
+  }
   if (un.hits.length) {
     why.push(`<li><span class="ok-mark">✔</span>你有 ${un.hits.map(n => nameChip(n, 'have')).join('')}<span class="muted">（成形 ${un.finalSize} 隻）</span></li>`);
   }
@@ -463,9 +510,9 @@ function recCard(r, rank) {
   return `<article class="card rec ${open ? 'open' : ''}">
     <button type="button" class="comp-head" data-act="rtoggle" data-id="${c.id}" aria-expanded="${open}">
       <span class="rank">${rank}</span>
-      <span class="tier t-${esc(c.tier)}">${esc(c.tier || '–')}</span>
+      <span class="tier t-${esc(c.tier)}">${esc(TIER_TXT(c.tier))}</span>
       <span class="comp-title"><b>${esc(c.name)}</b>
-        <span class="stats"><span class="${avgCls(c.avg)}">平均 ${avgTxt(c.avg)}</span>・前四 ${pctf(c.top4)}</span>
+        <span class="stats">${statsLine(c)} ${srcTag(c)}</span>
         <span class="fit"><span class="fit-bar"><i style="width:${Math.round(r.score * 100)}%"></i></span>契合 ${Math.round(r.score * 100)}</span></span>
       <span class="chev">▾</span>
     </button>
@@ -508,7 +555,8 @@ function viewRec() {
   const crafts = nComp() ? craftable() : [];
   const locked = my.champs.filter(n => (NAME_INFO[n] || {}).unlock);
   return `<p class="hint">選你現在<b>手上的散件和英雄</b>，下面會告訴你往哪個羈絆走、適合轉哪套陣容。選擇會自動記住，下一場按「清除全部」重來。</p>
-  <div class="stage-row"><span class="need-label">現在大約</span><div class="seg">${STAGES.map(([k, l, s]) => `<button type="button" data-act="stage-me" data-v="${k}" class="${my.stage === k ? 'on' : ''}">${l} <small>${s}</small></button>`).join('')}</div></div>
+  <div class="stage-row"><span class="need-label">現在大約</span><div class="seg">${STAGES.map(([k, l, s]) => `<button type="button" data-act="stage-me" data-v="${k}" class="${my.stage === k ? 'on' : ''}">${l} <small>${s}</small></button>`).join('')}</div>
+    <button type="button" class="toggle ${my.reroll ? 'on' : ''}" data-act="pref-reroll" aria-pressed="${my.reroll}">${my.reroll ? '☑' : '☐'} 偏好 Reroll 陣容</button></div>
   <section class="card picker">
     <div class="picker-head"><h3>我的英雄 <span class="muted">${my.champs.length || ''}</span></h3>
       <button type="button" class="ghost small" data-act="clear">清除全部</button></div>
@@ -536,12 +584,13 @@ function viewRec() {
   </section>
   <div id="recs"></div>
   ${dirs.length ? `<h2 class="sec">你的羈絆方向</h2>
-    <p class="hint">從你手上英雄的羈絆來看，往哪裡走最近。「可以補」是同羈絆、還沒拿到的英雄（便宜的排前面）。這部分看全部英雄，不限 OP.GG 那 ${D.comps.length} 套。</p>
+    <p class="hint">從你手上英雄的羈絆來看，往哪裡走最近。「可以補」是同羈絆、還沒拿到的英雄（便宜的排前面）。這部分看全部英雄，不限上面的陣容。</p>
     <div class="dir-list">${dirs.map(dirCard).join('')}</div>` : ''}
   <h2 class="sec">推薦陣容</h2>
   ${anything ? '' : '<p class="hint">還沒選任何東西，先照強度排。</p>'}
-  <div class="comp-list">${recs.map((r, k) => recCard(r, k + 1)).join('')}</div>
-  <p class="hint">「契合」綜合三件事：你的散件用得上多少（最重要）、你的英雄在不在這套（依你選的階段比對那時的盤面，同羈絆也算一部分）、這套本身多強。目前只能從 OP.GG 公開的 ${D.comps.length} 套強勢陣容裡挑。</p>
+  <div class="comp-list">${recs.slice(0, state.recMore ? recs.length : 12).map((r, k) => recCard(r, k + 1)).join('')}</div>
+  ${!state.recMore && recs.length > 12 ? `<button type="button" class="ghost small more" data-act="recmore">顯示全部 ${recs.length} 套</button>` : ''}
+  <p class="hint">「契合」綜合：你的散件用得上多少（最重要）、你的英雄在不在這套（依你選的階段比對那時的盤面，同羈絆也算一部分）、這套本身多強（OP.GG 看平均名次，TFT Academy 看專家評級）${my.reroll ? '，並且加分給 Reroll 陣容' : ''}。陣容共 ${recs.length} 套：TFT Academy ${D.comps.filter(isT).length} 套＋OP.GG ${D.comps.filter(c => !isT(c)).length} 套。</p>
   ${crafts.length ? `<h2 class="sec">你的散件最適合做</h2>
     <p class="hint">每件裝備列出帶它平均名次最好的英雄（你手上有的排前面）。這部分看全部英雄，不限上面的陣容。</p>
     <div class="craft-list">${crafts.map(x => `<div class="card craft"><div class="craft-title">${itemIco(x.id)}<b>${esc(inm(x.id))}</b><span class="muted">${esc(partsTxt(x.id))}</span></div>
@@ -618,10 +667,15 @@ document.addEventListener('click', e => {
   else if (act === 'hminus') { my.champs = my.champs.filter(x => x !== b.dataset.name); saveMy(); }
   else if (act === 'allchamps') state.showAllChamps = true;
   else if (act === 'ctab') { state.costTab = v; state.myQ = ''; }
+  else if (act === 'csrc') { state.compSrc = v; state.open.clear(); }
+  else if (act === 'cstyle') state.compStyle = v;
+  else if (act === 'recmore') state.recMore = true;
+  else if (act === 'pref-reroll') { my.reroll = !my.reroll; saveMy(); }
+  else if (act === 'astage') state.augStage = v;
   else if (act === 'stage-me') { my.stage = v; saveMy(); state.stage = {}; }
   else if (act === 'clear') {
     if (!confirm('清除所有已選的散件、裝備和英雄？')) return;
-    my = { comp: {}, done: [], champs: [], stage: my.stage }; saveMy();
+    my = { comp: {}, done: [], champs: [], stage: my.stage, reroll: my.reroll }; saveMy();
     state.myQ = ''; state.doneQ = ''; state.recOpen.clear();
   }
   else if (act === 'stage') state.stage[id] = b.dataset.stage;
@@ -669,6 +723,7 @@ function start() {
   $('#gate').hidden = true;
   $('#app').hidden = false;
   prepareRecommend();
+  AUG_BY_ID = Object.fromEntries(D.augments.map(a => [a.id, a]));
   const m = D.meta;
   $('#meta').textContent = `版本 ${m.version || '–'}・資料時間 ${fmtTime(m.statTime)}・${fmtN(m.games)} 場`;
   const tabsHtml = TABS.map(([k, l, ico]) => `<button type="button" data-tab="${k}"><span class="ico">${ico}</span>${l}</button>`).join('');

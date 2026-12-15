@@ -147,6 +147,16 @@ function needsBlock(c) {
     <p class="tips">選秀時先拿排前面的。「×數字」＝做齊這套成裝總共要幾個；排序時主C 的裝備最優先，其次是其他核心英雄。</p>`;
 }
 
+// TFT Academy's stage tips: Chinese when translated, the English original one tap away
+function guideTips(c) {
+  const rows = c.tips.map(t => [`${(t.stage || '').replace('Stage', '第')}${t.stage ? ' 階段' : ''}`, t.zh, t.tip]);
+  if (c.augmentsTip) rows.push(['補充', c.augmentsTipZh, c.augmentsTip]);
+  const anyZh = rows.some(r => r[1]);
+  return `<h4>打法說明${anyZh ? '' : '（TFT Academy 原文）'}</h4><ul class="guide-tips">${rows.map(([stage, zh, en]) => `<li><b>${esc(stage)}</b>`
+    + (zh ? `${esc(zh)}<details class="orig"><summary>原文</summary>${esc(en)}</details>` : esc(en)) + '</li>').join('')}</ul>`
+    + (anyZh ? '<p class="tips">中文由 AI（Claude）翻譯，可能有小錯；不確定時點「原文」看英文。</p>' : '');
+}
+
 function compBody(c, first = 'final') {
   const stages = [['early', '前期'], ['middle', '中期'], ['final', '成形']].filter(([k]) => c.boards[k]);
   const cur = c.boards[state.stage[c.id]] ? state.stage[c.id] : (c.boards[first] ? first : 'final');
@@ -171,7 +181,7 @@ function compBody(c, first = 'final') {
     ${isT(c) && c.augments && c.augments.length ? `<h4>推薦海克斯</h4><div class="chips sel">${c.augments.map(augChip).join('')}</div>` : ''}
     ${locked.length ? `<h4>需要解鎖的英雄</h4><ul class="unlocks">${locked.map(id => `<li>${champIco(id)}<b>${esc(cn(id))}</b>：${esc(cinfo(id).unlock)}</li>`).join('')}</ul>` : ''}
     ${cur === 'final' && c.traits.length ? `<h4>羈絆</h4><div class="traits">${c.traits.map(t => `<span class="trait st-${t.style}">${esc(tn(t.t))} ${t.n}</span>`).join('')}</div>` : ''}
-    ${isT(c) && c.tips && c.tips.length ? `<h4>打法說明（TFT Academy 原文）</h4><ul class="guide-tips">${c.tips.map(t => `<li><b>${esc((t.stage || '').replace('Stage', '第') + (t.stage ? ' 階段' : ''))}</b>${esc(t.tip)}</li>`).join('')}${c.augmentsTip ? `<li><b>補充</b>${esc(c.augmentsTip)}</li>` : ''}</ul>` : ''}
+    ${isT(c) && c.tips && c.tips.length ? guideTips(c) : ''}
     ${tips.length ? `<p class="tips">${tips.join('・')}</p>` : ''}
     ${isT(c) && c.url ? `<p class="tips"><a href="${esc(c.url)}" target="_blank" rel="noopener">到 TFT Academy 看這套的完整說明 ↗</a></p>` : ''}
   </div>`;

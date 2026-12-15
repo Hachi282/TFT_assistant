@@ -457,3 +457,7 @@ table.rank .who { display: inline-flex; align-items: center; gap: 7px; }
 .hex .top-mark { white-space: nowrap; letter-spacing: -0.5px; }
 .hex .top-mark b { color: #fff; background: rgba(0, 0, 0, .55); border-radius: 3px; padding: 0 2px; margin-right: 1px; font-weight: 800; }
 .hex .n.core-n { color: #ffd76a; }
+
+.orig { margin-top: 2px; }
+.orig summary { cursor: pointer; color: var(--muted); font-size: 12px; }
+.orig[open] { color: var(--muted); font-size: 12.5px; }

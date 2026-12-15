@@ -16,6 +16,7 @@ import urllib.request
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from opgg import Opgg, OpggError  # noqa: E402
 import tftacademy  # noqa: E402
+import translate  # noqa: E402
 import wiki  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -71,7 +72,7 @@ def fetch_ddragon():
         dd = {"version": version, "img": f"{DDRAGON}/cdn/{version}/img/"}
         for kind in ("champion", "item", "trait", "augments"):
             dd[kind] = get_json(f"{DDRAGON}/cdn/{version}/data/zh_TW/tft-{kind}.json")["data"]
-        for kind in ("champion", "trait", "augments"):  # English names, to match the wiki and TFT Academy
+        for kind in ("champion", "trait", "augments", "item"):  # English names, to match the wiki and TFT Academy
             dd["en_" + kind] = get_json(f"{DDRAGON}/cdn/{version}/data/en_US/tft-{kind}.json")["data"]
         return dd
     except Exception as exc:  # optional: names fall back to OP.GG / LoL names, no pictures
@@ -562,6 +563,23 @@ def main():
     if len(tfta_comps) < 10:
         sys.exit(f"TFT Academy data looks broken: {len(tfta_comps)} comps — not updating")
     aug_expert = tftacademy.augment_tiers(tfta_aug_lists)
+
+    # TFT Academy's tips -> plain Chinese (Claude, only new or changed tips; English if no API key)
+    glossary = [(en, zh) for en, zh in phrases.items()]
+    for iid, it in (dd or {}).get("en_item", {}).items():
+        zh = dd["item"].get(iid, {}).get("name")
+        en = it.get("name")
+        if en and zh:
+            glossary.append((en, zh))
+            first = en.split()[0]
+            if first.endswith("'s") and len(first) > 5:   # "Guinsoo's Rageblade" is often just "Guinsoo"
+                glossary.append((first[:-2], zh))
+    tips = [t["tip"] for c in tfta_comps for t in c["tips"]] + [c["augmentsTip"] for c in tfta_comps if c["augmentsTip"]]
+    zh_tips = translate.translate_all(tips, glossary, log)
+    for c in tfta_comps:
+        for t in c["tips"]:
+            t["zh"] = zh_tips.get(t["tip"])
+        c["augmentsTipZh"] = zh_tips.get(c["augmentsTip"]) if c["augmentsTip"] else None
     trait_names = {t: names.trait(t) for t in used_traits}
 
     hdr = aug_raw["headers"]

@@ -1,6 +1,6 @@
 {
  "set": 19,
- "updated": "2026-12-14T14:07:26Z",
+ "updated": "2026-12-19T11:54:47Z",
  "units": {
   "Ahri": {
    "tier": 4,
@@ -1132,7 +1132,7 @@
   },
   "Disco": {
    "type": "Origin",
-   "synergy": "(Unique) Your team {{as|heal|heals}} for {{as|{{fd|0.8}}% '''max''' Health}} per second.<br><br>Enter Disco Fever after casting 6 times, granting your team {{as|125% Attack Speed}}.",
+   "synergy": "(Unique) Your team {{as|heal|heals}} for {{as|{{fd|0.8}}% '''max''' Health}} per second.<br><br>Enter Disco Fever after casting 5 times, granting your team {{as|125% Attack Speed}}.",
    "levels": []
   },
   "EDM": {

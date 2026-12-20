@@ -309,6 +309,50 @@ def link_wiki(wk, dd, champ_ids, names):
     return champs, traits
 
 
+def opgg_comp(d, used_champs, used_items, used_traits):
+    st = d.get("stat") or {}
+    ds = st.get("deck") or st.get("label") or {}
+    badges = {b["key"]: b["value"] for b in d.get("badge") or [] if isinstance(b, dict) and "key" in b}
+    units = d.get("units") or []
+    boards = {"final": {"level": len(units), "units": build_board(units, True)}}
+    for stage in ("early", "middle"):
+        if isinstance(d.get(stage), dict) and d[stage].get("units"):
+            boards[stage] = {"level": int(d[stage].get("level") or 0) or None,
+                             "units": build_board(d[stage]["units"], False)}
+    for b in boards.values():
+        for u in b["units"]:
+            used_champs.add(u["c"])
+            used_items.update(u["i"])
+    traits = None  # None = work them out later from the champions' traits
+    raw = d.get("traits")
+    if isinstance(raw, list) and all(isinstance(t, dict) for t in raw):
+        traits = []
+        for t in raw:
+            if (t.get("style") or 0) >= 1:
+                used_traits.add(t["key"])
+                traits.append({"t": t["key"], "n": t.get("numUnits"), "style": t["style"]})
+        traits.sort(key=lambda t: (-t["style"], -(t["n"] or 0)))
+    name = d.get("name") or {}
+    return {
+        "id": d["id"],
+        "src": "opgg",
+        "name": name.get("zh_TW") or None,      # filled from the English name later if missing
+        "nameEn": name.get("en_US") or d["id"],
+        "tier": st.get("opTier") or d.get("integratedTier"),
+        "score": round(st.get("opScore") or 0, 3),
+        "avg": ds.get("avgPlacement"),
+        "top4": pct(ds.get("top4Rate")),
+        "win": pct(ds.get("winRate")),
+        "pick": pct(ds.get("pickRate")),
+        "games": ds.get("compsCount"),
+        "cost": d.get("cost"),
+        "difficulty": badges.get("difficulty"),
+        "reroll": badges.get("reroll"),
+        "traits": traits,
+        "boards": boards,
+    }
+
+
 def pct(x):
     return None if x is None else round(x, 4)
 
@@ -348,44 +392,15 @@ def main():
     used_champs, used_items, used_traits = set(), set(), set()
 
     # -- comps ------------------------------------------------------------
+    # OP.GG changed this format on 12/20 (traits became {name: count}, no boards for early/mid
+    # stages, English names only). Both formats are read; a deck that still cannot be read is
+    # skipped instead of stopping the whole update.
     comps = []
-    for d in decks["data"]:
-        st = d.get("stat") or {}
-        ds = st.get("deck") or {}
-        badges = {b["key"]: b["value"] for b in d.get("badge", [])}
-        boards = {"final": {"level": len(d["units"]), "units": build_board(d["units"], True)}}
-        for stage in ("early", "middle"):
-            if d.get(stage) and d[stage].get("units"):
-                boards[stage] = {"level": int(d[stage].get("level") or 0) or None,
-                                 "units": build_board(d[stage]["units"], False)}
-        for b in boards.values():
-            for u in b["units"]:
-                used_champs.add(u["c"])
-                used_items.update(u["i"])
-        traits = []
-        for t in d.get("traits", []):
-            if t.get("style", 0) >= 1:
-                used_traits.add(t["key"])
-                traits.append({"t": t["key"], "n": t["numUnits"], "style": t["style"]})
-        traits.sort(key=lambda t: (-t["style"], -t["n"]))
-        name = d.get("name") or {}
-        comps.append({
-            "id": d["id"],
-            "src": "opgg",
-            "name": name.get("zh_TW") or name.get("en_US") or d["id"],
-            "tier": st.get("opTier"),
-            "score": round(st.get("opScore") or 0, 3),
-            "avg": ds.get("avgPlacement"),
-            "top4": pct(ds.get("top4Rate")),
-            "win": pct(ds.get("winRate")),
-            "pick": pct(ds.get("pickRate")),
-            "games": ds.get("compsCount"),
-            "cost": d.get("cost"),
-            "difficulty": badges.get("difficulty"),
-            "reroll": badges.get("reroll"),
-            "traits": traits,
-            "boards": boards,
-        })
+    for d in decks.get("data") or []:
+        try:
+            comps.append(opgg_comp(d, used_champs, used_items, used_traits))
+        except Exception as exc:
+            log(f"  OP.GG comp {d.get('id')} skipped: {exc!r}")
     tier_rank = {"OP": 0, "S": 1, "A": 2, "B": 3, "C": 4}
     comps.sort(key=lambda c: (tier_rank.get(c["tier"], 9), c["avg"] or 9))
 
@@ -466,7 +481,9 @@ def main():
 
     # -- sanity check: never publish broken data -----------------------------
     n_components = sum(1 for it in items_raw["data"] if it.get("category") == "component")
-    if len(comps) < 3 or len(champions) < 20 or n_components < 8:
+    if not comps:
+        log("OP.GG gave no readable comps today; continuing with TFT Academy's")
+    if len(champions) < 20 or n_components < 8:
         sys.exit(f"data looks broken: {len(comps)} comps, {len(champions)} champions, "
                  f"{n_components} components — not updating")
 
@@ -527,7 +544,7 @@ def main():
             if not ti:
                 continue
             if ti["kind"] == "unique":
-                style = 3
+                style = 1   # one champion's own trait: listed after the shared traits
             else:
                 value = stars[t] if ti["kind"] == "stars" else n
                 reached = [lv for lv in ti["levels"] if lv <= value]
@@ -560,6 +577,11 @@ def main():
         return out
 
     tfta_comps = tftacademy.normalize(tfta_guides, is_champion, translate_title, trait_counts)
+    for c in comps:
+        if not c["name"]:
+            c["name"] = translate_title(c["nameEn"])
+        if c["traits"] is None:
+            c["traits"] = trait_counts([(u["c"], u["s"]) for u in c["boards"]["final"]["units"]])
     if len(tfta_comps) < 10:
         sys.exit(f"TFT Academy data looks broken: {len(tfta_comps)} comps — not updating")
     aug_expert = tftacademy.augment_tiers(tfta_aug_lists)

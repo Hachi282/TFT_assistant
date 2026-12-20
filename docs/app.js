@@ -89,6 +89,7 @@ const state = {
 const isT = c => c.src === 'tfta';
 const TIER_TXT = t => (t === 'X' ? '看情況' : (t || '–'));
 const EXPERT_STRENGTH = { S: 0.95, A: 0.85, B: 0.65, C: 0.45, X: 0.35 };
+const OPGG_STRENGTH = { OP: 0.95, S: 0.85, A: 0.7, B: 0.55, C: 0.4 };
 let AUG_BY_ID = {};
 const augChip = id => {
   const a = AUG_BY_ID[id];
@@ -435,8 +436,8 @@ function recommend() {
   return D.comps.map(c => {
     const it = planItems(c);
     const un = unitFit(c);
-    const strength = isT(c) ? (EXPERT_STRENGTH[c.tier] ?? 0.4)
-      : Math.min(1, Math.max(0, (4.6 - (c.avg || 4.6)) / 2));
+    // OP.GG's averages became whole-family averages on 12/20, so both sources compare by tier
+    const strength = isT(c) ? (EXPERT_STRENGTH[c.tier] ?? 0.4) : (OPGG_STRENGTH[c.tier] ?? 0.4);
     const parts = [[0.2, strength]];
     if (it.itemScore != null) parts.push([0.45, it.itemScore]);
     if (un.unitScore != null) parts.push([0.35, un.unitScore]);
